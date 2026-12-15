@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FAPMEN — Vice City Interface</title>
+    <link rel="icon" type="image/jpeg" href="assets/logo.jpg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles/tokens.css" />
+    <link rel="stylesheet" href="styles/layout.css" />
+    <link rel="stylesheet" href="styles/components.css" />
+    <script defer src="scripts/icons.js"></script>
+    <script defer src="scripts/store.js"></script>
+    <script defer src="scripts/card-renderer.js"></script>
+    <script defer src="scripts/render-profile.js"></script>
+    <script defer src="scripts/render-chat.js"></script>
+    <script defer src="scripts/render-traffic.js"></script>
+    <script defer src="scripts/render-settings.js"></script>
+    <script defer src="scripts/app.js"></script>
+  </head>
+  <body>
+    <div class="app-shell" id="app-shell">
+      <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+
+      <!-- Left Collapsible Sidebar (4 tabs with SVG icons) -->
+      <aside class="sidebar" id="sidebar" aria-label="Навигация приложения">
+        <div class="sidebar-header">
+          <div class="brand-block">
+            <div class="brand-logo-wrap" title="FAPMEN After Hours">
+              <img class="brand-logo" src="assets/logo.jpg" alt="FAPMEN Logo" />
+            </div>
+            <div class="brand-meta">
+              <span class="brand-name">FAPMEN</span>
+              <span class="brand-sub">After Hours</span>
+            </div>
+          </div>
+
+          <button
+            class="sidebar-toggle-btn"
+            id="sidebar-toggle-btn"
+            type="button"
+            title="Свернуть или развернуть сайдбар"
+            aria-label="Переключить сайдбар"
+          ></button>
+        </div>
+
+        <nav class="sidebar-nav">
+          <div class="nav-section">
+            <div class="nav-section-title">Навигация</div>
+
+            <button class="nav-item is-active" type="button" data-tab="profile" title="Профиль">
+              <span class="nav-item-icon" id="icon-tab-profile"></span>
+              <span class="nav-item-label">Профиль</span>
+              <span class="nav-item-meta">
+                <span class="nav-count-pill" id="nav-count-profile">3</span>
+              </span>
+            </button>
+
+            <button class="nav-item" type="button" data-tab="chat" title="Общение">
+              <span class="nav-item-icon" id="icon-tab-chat"></span>
+              <span class="nav-item-label">Общение</span>
+              <span class="nav-item-meta">
+                <span class="nav-count-pill" id="nav-count-chat">3</span>
+              </span>
+            </button>
+
+            <button class="nav-item" type="button" data-tab="traffic" title="Трафик">
+              <span class="nav-item-icon" id="icon-tab-traffic"></span>
+              <span class="nav-item-label">Трафик</span>
+              <span class="nav-item-meta">
+                <span class="status-dot is-online"></span>
+              </span>
+            </button>
+
+            <button class="nav-item" type="button" data-tab="settings" title="Настройки">
+              <span class="nav-item-icon" id="icon-tab-settings"></span>
+              <span class="nav-item-label">Настройки</span>
+            </button>
+          </div>
+        </nav>
+
+        <div class="sidebar-footer">
+          <div class="sidebar-status-card">
+            <div class="sidebar-status-row">
+              <span>Стиль</span>
+              <span style="color: var(--accent-cyan); font-weight: 700;">Vice City</span>
+            </div>
+            <div class="sidebar-status-row">
+              <span>Аккаунты / Чаты</span>
+              <span id="sidebar-summary-counts" style="color: var(--accent-mint); font-weight: 600;">3 / 3</span>
+            </div>
+          </div>
+
+          <button class="sidebar-reset-btn" id="reset-demo-btn" type="button" title="Сбросить демо-данные">
+            <span id="icon-reset-demo" style="display: inline-flex;"></span>
+            <span>Сбросить демо</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Main Workspace -->
+      <div class="main-area">
+        <header class="topbar-wrapper">
+          <div class="topbar">
+            <div class="topbar-left">
+              <button
+                class="mobile-menu-btn"
+                id="mobile-menu-btn"
+                type="button"
+                aria-label="Открыть меню"
+              ></button>
+
+              <!-- Collapsible "Мессенджеры" (replaces TVK top bar) -->
+              <button
+                class="messengers-trigger"
+                id="messengers-toggle-btn"
+                type="button"
+                aria-expanded="false"
+                aria-controls="messengers-drawer"
+              >
+                <span id="icon-messengers-btn" style="display: inline-flex;"></span>
+                <span>Мессенджеры</span>
+                <span class="messengers-active-tag" id="messengers-active-tag">Все</span>
+                <span class="messengers-trigger-chevron" id="icon-messengers-chevron"></span>
+              </button>
+
+              <div class="breadcrumb">
+                <span>FAPMEN</span>
+                <span>/</span>
+                <span class="breadcrumb-current" id="breadcrumb-current">Профиль</span>
+              </div>
+            </div>
+
+            <div class="topbar-right">
+              <div class="topbar-pill" id="topbar-conn-pill">
+                <span class="status-dot is-online"></span>
+                <span id="topbar-summary-text">3 мессенджера активно</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Expandable Messengers Drawer: Телеграмм, ТикТок, Ватсап -->
+          <div class="messengers-drawer" id="messengers-drawer">
+            <div class="messengers-drawer-inner">
+              <div class="messengers-bar" id="messengers-bar"></div>
+            </div>
+          </div>
+        </header>
+
+        <main class="workspace-content" id="workspace-content"></main>
+      </div>
+    </div>
+
+    <!-- Modal: Add Account (Профиль) -->
+    <div class="modal-backdrop" id="modal-add-account" role="dialog" aria-modal="true" aria-labelledby="modal-acc-title">
+      <div class="modal-panel">
+        <div class="modal-head">
+          <h2 class="modal-title" id="modal-acc-title">Добавить аккаунт</h2>
+          <button class="icon-square-btn" type="button" data-close-modal="modal-add-account" aria-label="Закрыть">✕</button>
+        </div>
+        <form id="form-add-account" style="display: flex; flex-direction: column; gap: 12px;">
+          <div>
+            <label class="field-label" for="new-acc-name">Название / Имя аккаунта</label>
+            <input class="widget-input" id="new-acc-name" required placeholder="Например: Vice Sales TG" />
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div>
+              <label class="field-label" for="new-acc-platform">Мессенджер</label>
+              <select class="widget-input" id="new-acc-platform">
+                <option value="telegram">Телеграмм</option>
+                <option value="tiktok">ТикТок</option>
+                <option value="whatsapp">Ватсап</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="new-acc-handle">Username / Телефон</label>
+              <input class="widget-input" id="new-acc-handle" placeholder="@username или +7..." />
+            </div>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div>
+              <label class="field-label" for="new-acc-role">Роль / Тег</label>
+              <input class="widget-input" id="new-acc-role" value="Основной" />
+            </div>
+            <div>
+              <label class="field-label" for="new-acc-color">Неоновый цвет</label>
+              <input class="widget-input" type="color" id="new-acc-color" value="#00e5ff" style="height: 36px; padding: 3px;" />
+            </div>
+          </div>
+          <div class="modal-actions">
+            <button class="btn btn-outline" type="button" data-close-modal="modal-add-account">Отмена</button>
+            <button class="btn btn-primary" type="submit">Добавить и создать карточку</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: Add Contact (Общение) -->
+    <div class="modal-backdrop" id="modal-add-contact" role="dialog" aria-modal="true" aria-labelledby="modal-cnt-title">
+      <div class="modal-panel">
+        <div class="modal-head">
+          <h2 class="modal-title" id="modal-cnt-title">Добавить собеседника</h2>
+          <button class="icon-square-btn" type="button" data-close-modal="modal-add-contact" aria-label="Закрыть">✕</button>
+        </div>
+        <form id="form-add-contact" style="display: flex; flex-direction: column; gap: 12px;">
+          <div>
+            <label class="field-label" for="new-cnt-name">Имя собеседника</label>
+            <input class="widget-input" id="new-cnt-name" required placeholder="Например: Леон Вайс" />
+          </div>
+          <div>
+            <label class="field-label" for="new-cnt-account">Привязать к аккаунту</label>
+            <select class="widget-input" id="new-cnt-account" required></select>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div>
+              <label class="field-label" for="new-cnt-handle">Username / Контакт</label>
+              <input class="widget-input" id="new-cnt-handle" placeholder="@contact" />
+            </div>
+            <div>
+              <label class="field-label" for="new-cnt-role">Статус / Тег</label>
+              <input class="widget-input" id="new-cnt-role" value="Новый чат" />
+            </div>
+          </div>
+          <div>
+            <label class="field-label" for="new-cnt-color">Неоновый цвет карточки</label>
+            <input class="widget-input" type="color" id="new-cnt-color" value="#ff2e93" style="height: 36px; padding: 3px;" />
+          </div>
+          <div class="modal-actions">
+            <button class="btn btn-outline" type="button" data-close-modal="modal-add-contact">Отмена</button>
+            <button class="btn btn-primary" type="submit">Добавить и создать карточку</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="toast-container" id="toast-container"></div>
+  </body>
+</html>

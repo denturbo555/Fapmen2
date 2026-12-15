@@ -1,0 +1,64 @@
+/* Design tokens: GTA 6 Vice City Neon Night palette */
+:root {
+  /* Twilight Indigo / Plum Surfaces */
+  --bg-canvas: #0b0618;
+  --bg-sidebar: rgba(16, 9, 36, 0.88);
+  --bg-surface: rgba(24, 13, 52, 0.74);
+  --bg-card: rgba(31, 17, 64, 0.82);
+  --bg-card-elevated: rgba(42, 22, 82, 0.92);
+  --bg-input: rgba(255, 255, 255, 0.045);
+  --bg-input-hover: rgba(255, 255, 255, 0.08);
+
+  /* Luminous Borders */
+  --border-subtle: rgba(255, 255, 255, 0.11);
+  --border-medium: rgba(255, 130, 200, 0.24);
+  --border-strong: rgba(0, 229, 255, 0.45);
+
+  /* Crisp High-Contrast Text */
+  --text-primary: #fdf8ff;
+  --text-secondary: #d4c6eb;
+  --text-muted: #9f8ec2;
+  --text-faint: #6f5f94;
+
+  /* Vice City Neon Accents */
+  --accent-rose: #ff2e93;
+  --accent-rose-rgb: 255, 46, 147;
+  --accent-gold: #ff9e44;
+  --accent-gold-rgb: 255, 158, 68;
+  --accent-cyan: #00e5ff;
+  --accent-cyan-rgb: 0, 229, 255;
+  --accent-violet: #a855f7;
+  --accent-violet-rgb: 168, 85, 247;
+  --accent-mint: #2ef2b4;
+  --accent-mint-rgb: 46, 242, 180;
+  --accent-green: #2ef2b4;
+  --accent-green-rgb: 46, 242, 180;
+  --accent-red: #ff4778;
+
+  /* Iconic GTA 6 Gradients */
+  --grad-vice: linear-gradient(135deg, #ff2e93 0%, #ff8a3d 52%, #00e5ff 100%);
+  --grad-sunset: linear-gradient(135deg, #ff2e93 0%, #ff9e44 100%);
+  --grad-cyber: linear-gradient(135deg, #00e5ff 0%, #a855f7 52%, #ff2e93 100%);
+
+  /* Layout */
+  --sidebar-width: 264px;
+  --sidebar-collapsed-width: 76px;
+  --header-height: 62px;
+
+  /* Radii */
+  --radius-xs: 7px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 22px;
+  --radius-pill: 999px;
+
+  /* Typography */
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Transitions */
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 170ms;
+  --duration-base: 280ms;
+}
