@@ -1,0 +1,66 @@
+/* Design tokens: GTA 6 Leonida Warm Sunset palette */
+:root {
+  /* Lighter Warm Sunset Glass Surfaces */
+  --bg-canvas: #22123b;
+  --bg-sidebar: rgba(44, 23, 76, 0.72);
+  --bg-surface: rgba(60, 31, 98, 0.56);
+  --bg-card: rgba(74, 38, 118, 0.62);
+  --bg-card-elevated: rgba(92, 48, 142, 0.78);
+  --bg-input: rgba(255, 245, 240, 0.07);
+  --bg-input-hover: rgba(255, 245, 240, 0.12);
+
+  /* Warm Luminous Borders */
+  --border-subtle: rgba(255, 218, 200, 0.18);
+  --border-medium: rgba(255, 145, 175, 0.36);
+  --border-strong: rgba(86, 204, 242, 0.58);
+
+  /* Crisp Warm Text */
+  --text-primary: #fffaf7;
+  --text-secondary: #f4dfed;
+  --text-muted: #d5b8db;
+  --text-faint: #a184b0;
+
+  /* Leonida Sunset Accents (Pink, Coral, Gold, Sky Blue) */
+  --accent-rose: #ff4d8d;
+  --accent-rose-rgb: 255, 77, 141;
+  --accent-coral: #ff756b;
+  --accent-coral-rgb: 255, 117, 107;
+  --accent-gold: #ffbe55;
+  --accent-gold-rgb: 255, 190, 85;
+  --accent-cyan: #56ccf2;
+  --accent-cyan-rgb: 86, 204, 242;
+  --accent-violet: #b975ff;
+  --accent-violet-rgb: 185, 117, 255;
+  --accent-mint: #4be8b8;
+  --accent-mint-rgb: 75, 232, 184;
+  --accent-green: #4be8b8;
+  --accent-green-rgb: 75, 232, 184;
+  --accent-red: #ff5c7c;
+
+  /* Leonida Sunset Gradients */
+  --grad-vice: linear-gradient(135deg, #ff4d8d 0%, #ff756b 34%, #ffbe55 68%, #56ccf2 100%);
+  --grad-sunset: linear-gradient(135deg, #ff4d8d 0%, #ff756b 50%, #ffbe55 100%);
+  --grad-cyber: linear-gradient(135deg, #56ccf2 0%, #ff756b 55%, #ffbe55 100%);
+
+  /* Layout */
+  --sidebar-width: 264px;
+  --sidebar-collapsed-width: 76px;
+  --header-height: 62px;
+
+  /* Radii */
+  --radius-xs: 7px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 22px;
+  --radius-pill: 999px;
+
+  /* Typography */
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Transitions */
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 170ms;
+  --duration-base: 280ms;
+}
