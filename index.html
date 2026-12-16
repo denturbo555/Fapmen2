@@ -20,6 +20,7 @@
     <script defer src="scripts/render-profile.js"></script>
     <script defer src="scripts/render-chat.js"></script>
     <script defer src="scripts/render-traffic.js"></script>
+    <script defer src="scripts/render-media.js"></script>
     <script defer src="scripts/render-settings.js"></script>
     <script defer src="scripts/app.js"></script>
   </head>
@@ -74,6 +75,14 @@
               <span class="nav-item-label">Трафик</span>
               <span class="nav-item-meta">
                 <span class="status-dot is-online"></span>
+              </span>
+            </button>
+
+            <button class="nav-item" type="button" data-tab="media" title="База ГС и кружков">
+              <span class="nav-item-icon" id="icon-tab-media"></span>
+              <span class="nav-item-label">База ГС и кружков</span>
+              <span class="nav-item-meta">
+                <span class="nav-count-pill" id="nav-count-media">5</span>
               </span>
             </button>
 
@@ -226,13 +235,96 @@
               <input class="widget-input" id="new-cnt-role" value="Новый чат" />
             </div>
           </div>
-          <div>
-            <label class="field-label" for="new-cnt-color">Неоновый цвет карточки</label>
-            <input class="widget-input" type="color" id="new-cnt-color" value="#ff2e93" style="height: 36px; padding: 3px;" />
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div>
+              <label class="field-label" for="new-cnt-warmup">ИИ-статус прогрева</label>
+              <select class="widget-input" id="new-cnt-warmup">
+                <option value="ok">прогрев</option>
+                <option value="good">готов</option>
+                <option value="bad">плохо</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="new-cnt-color">Неоновый цвет карточки</label>
+              <input class="widget-input" type="color" id="new-cnt-color" value="#ff2e93" style="height: 36px; padding: 3px;" />
+            </div>
           </div>
           <div class="modal-actions">
             <button class="btn btn-outline" type="button" data-close-modal="modal-add-contact">Отмена</button>
             <button class="btn btn-primary" type="submit">Добавить и создать карточку</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: Upload Voice / Video Circle -->
+    <div class="modal-backdrop" id="modal-add-media" role="dialog" aria-modal="true" aria-labelledby="modal-media-title">
+      <div class="modal-panel">
+        <div class="modal-head">
+          <h2 class="modal-title" id="modal-media-title">Загрузить ГС или кружок</h2>
+          <button class="icon-square-btn" type="button" data-close-modal="modal-add-media" aria-label="Закрыть">✕</button>
+        </div>
+        <form id="form-add-media" style="display: flex; flex-direction: column; gap: 12px;">
+          <div>
+            <label class="field-label" for="new-media-file">Файл (аудио или видео)</label>
+            <input class="widget-input" type="file" id="new-media-file" accept="audio/*,video/*" />
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div>
+              <label class="field-label" for="new-media-type">Тип</label>
+              <select class="widget-input" id="new-media-type">
+                <option value="voice">Голосовое (ГС)</option>
+                <option value="circle">Кружок (Видео)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="new-media-category">Категория (подгруппа)</label>
+              <select class="widget-input" id="new-media-category" required></select>
+            </div>
+          </div>
+          <div>
+            <label class="field-label" for="new-media-title">Название</label>
+            <input class="widget-input" id="new-media-title" required placeholder="Например: Как проходит день (уютно)" />
+          </div>
+          <div>
+            <label class="field-label" for="new-media-trigger">Под что ИИ берёт файл</label>
+            <input class="widget-input" id="new-media-trigger" required placeholder="Например: Если спросили «как дела?» или «чем занята?»" />
+          </div>
+          <div>
+            <label class="field-label" for="new-media-transcript">Тезис / расшифровка (что рассказывает)</label>
+            <textarea class="widget-textarea" id="new-media-transcript" placeholder="Кратко: о чём говорит в этом ГС или кружке"></textarea>
+          </div>
+          <div class="modal-actions">
+            <button class="btn btn-outline" type="button" data-close-modal="modal-add-media">Отмена</button>
+            <button class="btn btn-primary" type="submit">Добавить в базу</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: New Media Category -->
+    <div class="modal-backdrop" id="modal-add-category" role="dialog" aria-modal="true" aria-labelledby="modal-cat-title">
+      <div class="modal-panel">
+        <div class="modal-head">
+          <h2 class="modal-title" id="modal-cat-title">Новая категория ГС и кружков</h2>
+          <button class="icon-square-btn" type="button" data-close-modal="modal-add-category" aria-label="Закрыть">✕</button>
+        </div>
+        <form id="form-add-category" style="display: flex; flex-direction: column; gap: 12px;">
+          <div>
+            <label class="field-label" for="new-cat-name">Название категории</label>
+            <input class="widget-input" id="new-cat-name" required placeholder="Например: Дожим к встрече" />
+          </div>
+          <div>
+            <label class="field-label" for="new-cat-rule">Сценарий для ИИ (когда использовать)</label>
+            <textarea class="widget-textarea" id="new-cat-rule" required placeholder="Например: Когда собеседник готов и спрашивает, где и во сколько встретиться"></textarea>
+          </div>
+          <div>
+            <label class="field-label" for="new-cat-color">Цвет акцента категории</label>
+            <input class="widget-input" type="color" id="new-cat-color" value="#ff756b" style="height: 36px; padding: 3px;" />
+          </div>
+          <div class="modal-actions">
+            <button class="btn btn-outline" type="button" data-close-modal="modal-add-category">Отмена</button>
+            <button class="btn btn-primary" type="submit">Создать категорию</button>
           </div>
         </form>
       </div>
