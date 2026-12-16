@@ -5,6 +5,7 @@
     profile: "Профиль",
     chat: "Общение",
     traffic: "Трафик",
+    media: "База ГС и кружков",
     settings: "Настройки"
   };
 
@@ -103,9 +104,11 @@
 
     const profPill = document.getElementById("nav-count-profile");
     const chatPill = document.getElementById("nav-count-chat");
+    const mediaPill = document.getElementById("nav-count-media");
     const summaryEl = document.getElementById("sidebar-summary-counts");
     if (profPill) profPill.textContent = String(state.accounts.length);
     if (chatPill) chatPill.textContent = String(state.contacts.length);
+    if (mediaPill) mediaPill.textContent = String(state.mediaItems.length);
     if (summaryEl) summaryEl.textContent = `${state.accounts.length} / ${state.contacts.length}`;
 
     const bcCurrent = document.getElementById("breadcrumb-current");
@@ -167,9 +170,54 @@
     document.getElementById("new-cnt-name").value = "";
     document.getElementById("new-cnt-handle").value = "";
     document.getElementById("new-cnt-role").value = "Новый чат";
+    document.getElementById("new-cnt-warmup").value = "ok";
     document.getElementById("new-cnt-color").value = "#ff2e93";
     openModal("modal-add-contact");
     setTimeout(() => document.getElementById("new-cnt-name").focus(), 40);
+  }
+
+  let pendingUploadedFile = null;
+
+  function applyMediaFileToForm(file) {
+    pendingUploadedFile = file || null;
+    if (!file) return;
+    const isVideo = file.type.startsWith("video/") || /\.(mp4|mov|webm|mkv)$/i.test(file.name);
+    document.getElementById("new-media-type").value = isVideo ? "circle" : "voice";
+    const baseName = file.name.replace(/\.[^.]+$/, "");
+    const titleInput = document.getElementById("new-media-title");
+    if (!titleInput.value.trim()) {
+      titleInput.value = baseName;
+    }
+  }
+
+  function openAddMediaModal(defaultCatId, prefilledFile) {
+    const state = Fapmen.store.getState();
+    const catSelect = document.getElementById("new-media-category");
+    catSelect.innerHTML = state.mediaCategories
+      .map(
+        (c) =>
+          `<option value="${c.id}" ${c.id === defaultCatId ? "selected" : ""}>${Fapmen.store.escapeHtml(c.name)}</option>`
+      )
+      .join("");
+    document.getElementById("new-media-file").value = "";
+    document.getElementById("new-media-type").value = "voice";
+    document.getElementById("new-media-title").value = "";
+    document.getElementById("new-media-trigger").value = "";
+    document.getElementById("new-media-transcript").value = "";
+    pendingUploadedFile = null;
+    if (prefilledFile) {
+      applyMediaFileToForm(prefilledFile);
+    }
+    openModal("modal-add-media");
+    setTimeout(() => document.getElementById("new-media-title").focus(), 40);
+  }
+
+  function openAddCategoryModal() {
+    document.getElementById("new-cat-name").value = "";
+    document.getElementById("new-cat-rule").value = "";
+    document.getElementById("new-cat-color").value = "#ff756b";
+    openModal("modal-add-category");
+    setTimeout(() => document.getElementById("new-cat-name").focus(), 40);
   }
 
   function renderWorkspace() {
@@ -181,13 +229,17 @@
       onHeaderSync: syncShell,
       toast: showToast,
       openAddAccountModal,
-      openAddContactModal
+      openAddContactModal,
+      openAddMediaModal,
+      openAddCategoryModal
     };
 
     if (state.activeTab === "chat") {
       Fapmen.renderChat.renderChatTab(container, state, callbacks);
     } else if (state.activeTab === "traffic") {
       Fapmen.renderTraffic.renderTrafficTab(container, state, callbacks);
+    } else if (state.activeTab === "media") {
+      Fapmen.renderMedia.renderMediaTab(container, state, callbacks);
     } else if (state.activeTab === "settings") {
       Fapmen.renderSettings.renderSettingsTab(container, state, callbacks);
     } else {
@@ -223,6 +275,7 @@
     document.getElementById("icon-tab-profile").innerHTML = Fapmen.icons.tabProfile;
     document.getElementById("icon-tab-chat").innerHTML = Fapmen.icons.tabChat;
     document.getElementById("icon-tab-traffic").innerHTML = Fapmen.icons.tabTraffic;
+    document.getElementById("icon-tab-media").innerHTML = Fapmen.icons.tabMedia;
     document.getElementById("icon-tab-settings").innerHTML = Fapmen.icons.tabSettings;
     document.getElementById("icon-reset-demo").innerHTML = Fapmen.icons.reset;
     document.getElementById("icon-messengers-btn").innerHTML = Fapmen.icons.appsGrid;
@@ -341,6 +394,7 @@
       const linkedAccountId = document.getElementById("new-cnt-account").value;
       const handle = document.getElementById("new-cnt-handle").value.trim() || "@new_chat";
       const role = document.getElementById("new-cnt-role").value.trim() || "Новый чат";
+      const warmupStatus = document.getElementById("new-cnt-warmup").value || "ok";
       const accentHex = document.getElementById("new-cnt-color").value || "#ff2e93";
 
       const newId = `cnt-${Date.now()}`;
@@ -351,6 +405,7 @@
         handle,
         status: "active",
         statusLabel: "в диалоге",
+        warmupStatus,
         role,
         secondaryTag: "Чат",
         visibilityBadge: "АКТИВНЫЙ ЧАТ",
@@ -375,6 +430,81 @@
       syncShell();
       renderWorkspace();
       showToast(`Собеседник «${name}» добавлен и привязан`);
+    });
+
+    // Detect file selection in Add Media modal
+    document.getElementById("new-media-file").addEventListener("change", (e) => {
+      applyMediaFileToForm(e.target.files?.[0]);
+    });
+
+    // Add Voice / Video Circle to Media Library
+    document.getElementById("form-add-media").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const fileInput = document.getElementById("new-media-file");
+      const file = fileInput.files?.[0] || pendingUploadedFile;
+      const type = document.getElementById("new-media-type").value;
+      const categoryId = document.getElementById("new-media-category").value;
+      const title = document.getElementById("new-media-title").value.trim() || "Новый файл";
+      const aiTrigger = document.getElementById("new-media-trigger").value.trim() || "Подходит по контексту диалога";
+      const transcript = document.getElementById("new-media-transcript").value.trim();
+
+      const newId = `med-${Date.now()}`;
+      const newItem = {
+        id: newId,
+        categoryId,
+        type,
+        title,
+        fileName: file ? file.name : type === "voice" ? "voice_note.ogg" : "video_circle.mp4",
+        duration: "0:10",
+        aiTrigger,
+        transcript,
+        aiEnabled: true
+      };
+
+      state.mediaItems.push(newItem);
+      if (file) {
+        const blobUrl = URL.createObjectURL(file);
+        Fapmen.store.mediaBlobs.set(newId, blobUrl);
+        const probe = document.createElement(type === "voice" ? "audio" : "video");
+        probe.preload = "metadata";
+        probe.src = blobUrl;
+        probe.onloadedmetadata = () => {
+          if (Number.isFinite(probe.duration) && probe.duration > 0) {
+            const mins = Math.floor(probe.duration / 60);
+            const secs = Math.round(probe.duration % 60).toString().padStart(2, "0");
+            newItem.duration = `${mins}:${secs}`;
+            Fapmen.store.save();
+            if (state.activeTab === "media") renderWorkspace();
+          }
+        };
+      }
+
+      pendingUploadedFile = null;
+      Fapmen.store.save();
+      closeModal("modal-add-media");
+      syncShell();
+      renderWorkspace();
+      showToast(`${type === "voice" ? "ГС" : "Кружок"} «${title}» добавлен в категорию`);
+    });
+
+    // Add Media Category
+    document.getElementById("form-add-category").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = document.getElementById("new-cat-name").value.trim();
+      const aiRule = document.getElementById("new-cat-rule").value.trim();
+      const accentHex = document.getElementById("new-cat-color").value || "#ff756b";
+      if (!name) return;
+      state.mediaCategories.push({
+        id: `cat-${Date.now()}`,
+        name,
+        aiRule,
+        accentHex,
+        collapsed: false
+      });
+      Fapmen.store.save();
+      closeModal("modal-add-category");
+      renderWorkspace();
+      showToast(`Категория «${name}» создана`);
     });
 
     // Esc shortcut

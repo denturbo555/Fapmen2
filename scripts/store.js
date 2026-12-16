@@ -8,6 +8,12 @@
     whatsapp: { id: "whatsapp", name: "Ватсап", rgb: "46, 242, 180", hex: "#2ef2b4" }
   };
 
+  const WARMUP_STATES = {
+    ok: { id: "ok", label: "прогрев", className: "is-warmup", hint: "В чате всё ок — идёт прогрев" },
+    good: { id: "good", label: "готов", className: "is-ready", hint: "В чате хорошо — собеседник готов" },
+    bad: { id: "bad", label: "плохо", className: "is-bad", hint: "В чате плохо — требуется внимание" }
+  };
+
   function createCustomSettings(accentHex, slug) {
     return {
       visibilityMode: "Активен",
@@ -114,6 +120,7 @@
           handle: "@max_vega",
           status: "active",
           statusLabel: "в диалоге",
+          warmupStatus: "good",
           role: "Партнёр",
           secondaryTag: "VIP",
           visibilityBadge: "АКТИВНЫЙ ЧАТ",
@@ -139,6 +146,7 @@
           handle: "@alina_neon",
           status: "active",
           statusLabel: "ждёт ответа",
+          warmupStatus: "ok",
           role: "Креатор",
           secondaryTag: "Коллаб",
           visibilityBadge: "АКТИВНЫЙ ЧАТ",
@@ -164,6 +172,7 @@
           handle: "+7 916 552-19-04",
           status: "idle",
           statusLabel: "пауза",
+          warmupStatus: "bad",
           role: "Клиент",
           secondaryTag: "Бронь",
           visibilityBadge: "АРХИВ",
@@ -211,7 +220,95 @@
         soundNotifications: false,
         webhookUrl: "https://api.fapmen.test/v1/vice-events",
         aiApiKey: "sk-vice-6-afterhours-9401f2b8"
-      }
+      },
+      mediaFilter: "all", // "all" | "voice" | "circle"
+      mediaCategories: [
+        {
+          id: "cat-how-are-you",
+          name: "Как дела / Настроение",
+          aiRule: "Если собеседник спросил «как дела?», «как день?», «что делаешь?» — ИИ отправляет рассказ от лица персонажа.",
+          accentHex: "#ff4d8d",
+          collapsed: false
+        },
+        {
+          id: "cat-greeting",
+          name: "Знакомство / Приветствие",
+          aiRule: "Первое голосовое или кружок при знакомстве, чтобы вызвать доверие и живой отклик.",
+          accentHex: "#56ccf2",
+          collapsed: false
+        },
+        {
+          id: "cat-flirt",
+          name: "Комплимент / Прогрев",
+          aiRule: "Реакция на комплимент, флирт или тёплое сообщение для углубления контакта.",
+          accentHex: "#ffbe55",
+          collapsed: false
+        },
+        {
+          id: "cat-busy",
+          name: "Занята / Отвечу позже",
+          aiRule: "Когда нужно естественно объяснить паузу в диалоге и перенести общение на вечер.",
+          accentHex: "#4be8b8",
+          collapsed: false
+        }
+      ],
+      mediaItems: [
+        {
+          id: "med-1",
+          categoryId: "cat-how-are-you",
+          type: "voice",
+          title: "Как проходит день (на позитиве)",
+          fileName: "kak_dela_chill.ogg",
+          duration: "0:14",
+          aiTrigger: "Ответ на «как дела?» / «чем занята?»",
+          transcript: "Привет, всё супер, только вышла из студии, пью кофе и разбираю дела...",
+          aiEnabled: true
+        },
+        {
+          id: "med-2",
+          categoryId: "cat-how-are-you",
+          type: "circle",
+          title: "Кружок из машины на закате",
+          fileName: "sunset_drive_mood.mp4",
+          duration: "0:09",
+          aiTrigger: "Если просит кружок или спрашивает про настроение",
+          transcript: "Показывает закат за окном и говорит, что день прошёл отлично.",
+          aiEnabled: true
+        },
+        {
+          id: "med-3",
+          categoryId: "cat-greeting",
+          type: "voice",
+          title: "Лёгкое приветствие голосом",
+          fileName: "hi_first_touch.ogg",
+          duration: "0:11",
+          aiTrigger: "Старт диалога после первого текста",
+          transcript: "Рада познакомиться! Решила записать голосовое, так удобнее...",
+          aiEnabled: true
+        },
+        {
+          id: "med-4",
+          categoryId: "cat-flirt",
+          type: "circle",
+          title: "Улыбка + реакция на комплимент",
+          fileName: "compliment_smile.mp4",
+          duration: "0:07",
+          aiTrigger: "Когда собеседник делает комплимент",
+          transcript: "Ой, спасибо, очень приятно слышать такое с утра...",
+          aiEnabled: true
+        },
+        {
+          id: "med-5",
+          categoryId: "cat-busy",
+          type: "voice",
+          title: "На встрече, напишу вечером",
+          fileName: "busy_evening.ogg",
+          duration: "0:12",
+          aiTrigger: "Если задержка ответа дольше 30 минут",
+          transcript: "Я сейчас на съёмках, освобожусь ближе к вечеру и сразу отвечу.",
+          aiEnabled: false
+        }
+      ]
     };
   }
 
@@ -240,12 +337,25 @@
       if (!raw) return createDefaultState();
       const parsed = JSON.parse(raw);
       const defaults = createDefaultState();
-      return {
+      const merged = {
         ...defaults,
         ...parsed,
         traffic: { ...defaults.traffic, ...(parsed.traffic || {}) },
         settings: { ...defaults.settings, ...(parsed.settings || {}) }
       };
+      if (Array.isArray(merged.contacts)) {
+        merged.contacts = merged.contacts.map((c, idx) => ({
+          ...c,
+          warmupStatus: c.warmupStatus || (idx === 0 ? "good" : idx === 2 ? "bad" : "ok")
+        }));
+      }
+      if (!Array.isArray(merged.mediaCategories) || !merged.mediaCategories.length) {
+        merged.mediaCategories = defaults.mediaCategories;
+      }
+      if (!Array.isArray(merged.mediaItems)) {
+        merged.mediaItems = defaults.mediaItems;
+      }
+      return merged;
     } catch (_err) {
       return createDefaultState();
     }
@@ -267,8 +377,12 @@
     return state;
   }
 
+  const mediaBlobs = new Map();
+
   Fapmen.store = {
     PLATFORMS,
+    WARMUP_STATES,
+    mediaBlobs,
     createCustomSettings,
     getState: () => state,
     save: saveState,
@@ -280,6 +394,9 @@
     },
     getPlatformInfo(platformId) {
       return PLATFORMS[platformId] || PLATFORMS.telegram;
+    },
+    getWarmupInfo(warmupId) {
+      return WARMUP_STATES[warmupId] || WARMUP_STATES.ok;
     }
   };
 })(window);

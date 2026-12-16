@@ -31,6 +31,22 @@
     `;
   }
 
+  function renderWarmupBadge(item) {
+    const w = Fapmen.store.getWarmupInfo(item.warmupStatus);
+    return `
+      <button
+        type="button"
+        class="warmup-pill ${w.className}"
+        data-cycle-warmup="${item.id}"
+        title="${Fapmen.store.escapeHtml(w.hint)} (клик — сменить тест-статус)"
+      >
+        ${Fapmen.icons.aiSpark}
+        <span class="dot"></span>
+        <span>${Fapmen.store.escapeHtml(w.label)}</span>
+      </button>
+    `;
+  }
+
   /**
    * Renders a compact card for either an Account (Профиль) or a Contact (Общение).
    */
@@ -40,6 +56,7 @@
     const previewText = item.aboutShort || "Описание не задано";
     const linkedAccount = options.isContact ? getAccountById(item.linkedAccountId) : null;
     const platformId = options.isContact ? linkedAccount?.platform || "telegram" : item.platform;
+    const actionLabel = options.isContact ? "Перейти в чат" : "Перейти в мессенджер";
 
     return `
       <article
@@ -49,10 +66,14 @@
       >
         <div class="bio-card-top">
           <div class="bio-card-head-row">
-            <span class="status-pill ${statusClass(item.status)}">
-              <span class="dot"></span>
-              <span>${escapeHtml(item.statusLabel)}</span>
-            </span>
+            ${
+              options.isContact
+                ? renderWarmupBadge(item)
+                : `<span class="status-pill ${statusClass(item.status)}">
+                    <span class="dot"></span>
+                    <span>${escapeHtml(item.statusLabel)}</span>
+                  </span>`
+            }
             ${renderPlatformPill(platformId)}
           </div>
 
@@ -81,10 +102,21 @@
             ${item.secondaryTag ? `<span class="bio-tag-secondary">${escapeHtml(item.secondaryTag)}</span>` : ""}
           </div>
 
-          <button class="bio-card-action-btn" type="button" data-expand-entity="${item.id}">
-            ${Fapmen.icons.expand}
-            <span>${options.expandLabel || "Раскрыть"}</span>
-          </button>
+          <div class="bio-card-actions-row">
+            <button class="bio-card-action-btn" type="button" data-open-target="${item.id}">
+              <span>${actionLabel}</span>
+              ${Fapmen.icons.externalArrow}
+            </button>
+            <button
+              class="bio-card-expand-btn"
+              type="button"
+              data-expand-entity="${item.id}"
+              title="${escapeHtml(options.expandLabel || "Раскрыть карточку")}"
+              aria-label="Раскрыть карточку"
+            >
+              ${Fapmen.icons.expand}
+            </button>
+          </div>
         </div>
       </article>
     `;
@@ -108,7 +140,7 @@
         id="expanded-entity-${item.id}"
         style="--card-rgb: ${rgb}; --card-hex: ${escapeHtml(item.accentHex)};"
       >
-        <div class="expanded-top-status-bar">
+        <div class="expanded-top-status-bar" style="gap: 10px; flex-wrap: wrap;">
           <button
             class="status-pill status-pill-btn ${statusClass(item.status)}"
             type="button"
@@ -118,6 +150,7 @@
             <span class="dot"></span>
             <span>${escapeHtml(item.statusLabel)}</span>
           </button>
+          ${options.isContact ? renderWarmupBadge(item) : ""}
         </div>
 
         <div class="expanded-header">
@@ -133,6 +166,10 @@
           </div>
 
           <div class="expanded-header-actions">
+            <button class="btn btn-primary btn-sm" type="button" data-open-target="${item.id}">
+              <span>${options.isContact ? "Перейти в чат" : "Перейти в мессенджер"}</span>
+              ${Fapmen.icons.externalArrow}
+            </button>
             <button class="btn btn-outline btn-sm" type="button" data-collapse-entity="${item.id}">
               ${Fapmen.icons.collapse}
               <span>Свернуть</span>
@@ -161,6 +198,15 @@
             ${
               options.isContact
                 ? `
+              <label class="underlined-field">
+                <span class="underlined-label">ИИ-статус прогрева</span>
+                <select class="underlined-select" data-entity-field="warmupStatus" data-entity-id="${item.id}">
+                  <option value="ok" ${item.warmupStatus === "ok" ? "selected" : ""}>прогрев (всё ок)</option>
+                  <option value="good" ${item.warmupStatus === "good" ? "selected" : ""}>готов (всё хорошо)</option>
+                  <option value="bad" ${item.warmupStatus === "bad" ? "selected" : ""}>плохо (риск)</option>
+                </select>
+              </label>
+
               <label class="underlined-field">
                 <span class="underlined-label">Привязанный аккаунт</span>
                 <select class="underlined-select" data-entity-field="linkedAccountId" data-entity-id="${item.id}">
@@ -380,6 +426,34 @@
   function bindEntityCardEvents(container, items, options, callbacks) {
     const findItem = (id) => items.find((i) => i.id === id);
 
+    container.querySelectorAll("[data-open-target]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const item = findItem(btn.dataset.openTarget);
+        if (!item) return;
+        const linked = options.isContact ? Fapmen.store.getAccountById(item.linkedAccountId) : null;
+        const platId = options.isContact ? linked?.platform || "telegram" : item.platform;
+        const platName = Fapmen.store.getPlatformInfo(platId).name;
+        const msg = options.isContact
+          ? `Переход в чат с «${item.name}» (${platName})`
+          : `Переход в мессенджер ${platName} («${item.name}»)`;
+        callbacks.toast(msg);
+      });
+    });
+
+    container.querySelectorAll("[data-cycle-warmup]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const item = findItem(btn.dataset.cycleWarmup);
+        if (!item) return;
+        const order = ["ok", "good", "bad"];
+        const idx = order.indexOf(item.warmupStatus || "ok");
+        item.warmupStatus = order[(idx + 1) % order.length];
+        Fapmen.store.save();
+        callbacks.rerender();
+      });
+    });
+
     container.querySelectorAll("[data-expand-entity]").forEach((el) => {
       el.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -444,7 +518,7 @@
           if (live) live.textContent = e.target.value || "Без имени";
         }
         Fapmen.store.save();
-        if (field === "platform" || field === "linkedAccountId") {
+        if (field === "platform" || field === "linkedAccountId" || field === "warmupStatus") {
           callbacks.rerender();
         }
       });

@@ -69,17 +69,19 @@ button {
   position: relative;
   background-color: var(--bg-canvas);
   background-image:
-    radial-gradient(ellipse 68% 46% at 82% -6%, rgba(var(--accent-rose-rgb), 0.24), transparent 64%),
-    radial-gradient(ellipse 52% 42% at 14% 96%, rgba(var(--accent-cyan-rgb), 0.2), transparent 62%),
-    radial-gradient(ellipse 50% 42% at 50% 45%, rgba(var(--accent-violet-rgb), 0.16), transparent 68%);
+    radial-gradient(ellipse 72% 52% at 86% -4%, rgba(var(--accent-coral-rgb), 0.36), transparent 64%),
+    radial-gradient(ellipse 64% 48% at 14% 96%, rgba(var(--accent-cyan-rgb), 0.32), transparent 62%),
+    radial-gradient(ellipse 58% 46% at 52% 18%, rgba(var(--accent-gold-rgb), 0.22), transparent 65%),
+    linear-gradient(155deg, #2d164d 0%, #3d1c5a 45%, #231444 100%);
   background-size: 115% 115%;
   animation: viceSkyGlow 16s ease-in-out infinite;
 }
 
 .app-shell.is-low-glow {
   background-image:
-    radial-gradient(ellipse 55% 35% at 80% -8%, rgba(var(--accent-rose-rgb), 0.12), transparent 60%),
-    radial-gradient(ellipse 45% 35% at 15% 98%, rgba(var(--accent-cyan-rgb), 0.1), transparent 60%);
+    radial-gradient(ellipse 60% 40% at 84% -6%, rgba(var(--accent-coral-rgb), 0.2), transparent 62%),
+    radial-gradient(ellipse 52% 40% at 15% 98%, rgba(var(--accent-cyan-rgb), 0.18), transparent 62%),
+    linear-gradient(155deg, #261342 0%, #31174a 50%, #1f1138 100%);
   animation: none;
 }
 
@@ -448,10 +450,10 @@ button {
   position: sticky;
   top: 0;
   z-index: 30;
-  background: rgba(14, 8, 30, 0.78);
+  background: rgba(46, 23, 78, 0.68);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  border-bottom: 1px solid rgba(255, 46, 147, 0.22);
+  border-bottom: 1px solid rgba(255, 190, 85, 0.24);
 }
 
 .topbar {
