@@ -1,26 +1,37 @@
-/* Design tokens: GTA 6 Leonida Warm Sunset palette */
+/* Design tokens: Dark Leonida Sunset + Subtle 3D Brushed Metal */
 :root {
-  /* Lighter Warm Sunset Glass Surfaces */
-  --bg-canvas: #22123b;
-  --bg-sidebar: rgba(44, 23, 76, 0.72);
-  --bg-surface: rgba(60, 31, 98, 0.56);
-  --bg-card: rgba(74, 38, 118, 0.62);
-  --bg-card-elevated: rgba(92, 48, 142, 0.78);
-  --bg-input: rgba(255, 245, 240, 0.07);
-  --bg-input-hover: rgba(255, 245, 240, 0.12);
+  /* Darker Edges + Rich Twilight Plum Surfaces */
+  --bg-canvas: #0d0719;
+  --bg-sidebar: rgba(18, 10, 34, 0.94);
+  --bg-surface: rgba(31, 17, 54, 0.86);
+  --bg-card: rgba(42, 23, 72, 0.9);
+  --bg-card-elevated: rgba(54, 30, 90, 0.95);
+  --bg-input: rgba(12, 6, 24, 0.55);
+  --bg-input-hover: rgba(20, 11, 38, 0.72);
 
-  /* Warm Luminous Borders */
-  --border-subtle: rgba(255, 218, 200, 0.18);
-  --border-medium: rgba(255, 145, 175, 0.36);
-  --border-strong: rgba(86, 204, 242, 0.58);
+  /* Crisp Borders & Subtle 3D Metallic Bevels */
+  --border-subtle: rgba(255, 224, 212, 0.13);
+  --border-medium: rgba(255, 165, 190, 0.28);
+  --border-strong: rgba(86, 204, 242, 0.48);
+
+  --metal-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(0, 0, 0, 0.55);
+  --metal-bevel-strong: inset 0 1px 0 rgba(255, 255, 255, 0.24), inset 0 -2px 0 rgba(0, 0, 0, 0.65);
+  --metal-sheen: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.08) 0%,
+    rgba(255, 255, 255, 0.025) 38%,
+    rgba(0, 0, 0, 0.16) 72%,
+    rgba(0, 0, 0, 0.34) 100%
+  );
+  --metal-shadow: 0 14px 32px rgba(4, 2, 12, 0.68), 0 3px 8px rgba(0, 0, 0, 0.45);
 
   /* Crisp Warm Text */
-  --text-primary: #fffaf7;
-  --text-secondary: #f4dfed;
-  --text-muted: #d5b8db;
-  --text-faint: #a184b0;
+  --text-primary: #fff8f5;
+  --text-secondary: #ead6eb;
+  --text-muted: #b49bc4;
+  --text-faint: #7d6791;
 
-  /* Leonida Sunset Accents (Pink, Coral, Gold, Sky Blue) */
+  /* Leonida Sunset Accents (Restored Rich Colors, Darker Base) */
   --accent-rose: #ff4d8d;
   --accent-rose-rgb: 255, 77, 141;
   --accent-coral: #ff756b;
@@ -29,18 +40,18 @@
   --accent-gold-rgb: 255, 190, 85;
   --accent-cyan: #56ccf2;
   --accent-cyan-rgb: 86, 204, 242;
-  --accent-violet: #b975ff;
-  --accent-violet-rgb: 185, 117, 255;
+  --accent-violet: #a864e8;
+  --accent-violet-rgb: 168, 100, 232;
   --accent-mint: #4be8b8;
   --accent-mint-rgb: 75, 232, 184;
   --accent-green: #4be8b8;
   --accent-green-rgb: 75, 232, 184;
   --accent-red: #ff5c7c;
 
-  /* Leonida Sunset Gradients */
-  --grad-vice: linear-gradient(135deg, #ff4d8d 0%, #ff756b 34%, #ffbe55 68%, #56ccf2 100%);
-  --grad-sunset: linear-gradient(135deg, #ff4d8d 0%, #ff756b 50%, #ffbe55 100%);
-  --grad-cyber: linear-gradient(135deg, #56ccf2 0%, #ff756b 55%, #ffbe55 100%);
+  /* Sunset Gradients */
+  --grad-vice: linear-gradient(135deg, #ff4d8d 0%, #ff756b 36%, #ffbe55 72%, #56ccf2 100%);
+  --grad-sunset: linear-gradient(135deg, #e83d7c 0%, #f56c5c 52%, #f5b046 100%);
+  --grad-cyber: linear-gradient(135deg, #4dbbe0 0%, #9b5de5 55%, #f15bb5 100%);
 
   /* Layout */
   --sidebar-width: 264px;

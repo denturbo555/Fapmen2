@@ -16,10 +16,12 @@
     <link rel="stylesheet" href="styles/components.css" />
     <script defer src="scripts/icons.js"></script>
     <script defer src="scripts/store.js"></script>
+    <script defer src="scripts/pulse.js"></script>
     <script defer src="scripts/card-renderer.js"></script>
     <script defer src="scripts/render-profile.js"></script>
     <script defer src="scripts/render-chat.js"></script>
     <script defer src="scripts/render-traffic.js"></script>
+    <script defer src="scripts/media-recorder.js"></script>
     <script defer src="scripts/render-media.js"></script>
     <script defer src="scripts/render-settings.js"></script>
     <script defer src="scripts/app.js"></script>
@@ -96,8 +98,8 @@
         <div class="sidebar-footer">
           <div class="sidebar-status-card">
             <div class="sidebar-status-row">
-              <span>Стиль</span>
-              <span style="color: var(--accent-cyan); font-weight: 700;">Vice City</span>
+              <span>Тема</span>
+              <span style="color: var(--accent-gold); font-weight: 600;">Тёмный закат</span>
             </div>
             <div class="sidebar-status-row">
               <span>Аккаунты / Чаты</span>
@@ -133,8 +135,8 @@
                 aria-controls="messengers-drawer"
               >
                 <span id="icon-messengers-btn" style="display: inline-flex;"></span>
-                <span>Мессенджеры</span>
-                <span class="messengers-active-tag" id="messengers-active-tag">Все</span>
+                <span>Мессенджеры и соцсети</span>
+                <span class="messengers-active-tag" id="messengers-active-tag">Телеграмм</span>
                 <span class="messengers-trigger-chevron" id="icon-messengers-chevron"></span>
               </button>
 
@@ -146,9 +148,20 @@
             </div>
 
             <div class="topbar-right">
+              <button class="topbar-pill topbar-role-pill" id="topbar-role-btn" type="button" title="Текущая роль (клик — переключить)">
+                <span id="icon-role-shield" style="display: inline-flex; color: var(--accent-gold);"></span>
+                <span id="topbar-role-label">Владелец</span>
+              </button>
+
+              <button class="topbar-pill topbar-pulse-btn" id="pulse-toggle-btn" type="button" title="Открыть уведомления / Пульс">
+                <span id="icon-pulse-bell" style="display: inline-flex; color: var(--accent-cyan);"></span>
+                <span>Пульс</span>
+                <span class="nav-count-pill" id="pulse-count-badge">4</span>
+              </button>
+
               <div class="topbar-pill" id="topbar-conn-pill">
                 <span class="status-dot is-online"></span>
-                <span id="topbar-summary-text">3 мессенджера активно</span>
+                <span id="topbar-summary-text">10 площадок активно</span>
               </div>
             </div>
           </div>
@@ -179,11 +192,18 @@
           </div>
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
             <div>
-              <label class="field-label" for="new-acc-platform">Мессенджер</label>
+              <label class="field-label" for="new-acc-platform">Площадка</label>
               <select class="widget-input" id="new-acc-platform">
                 <option value="telegram">Телеграмм</option>
-                <option value="tiktok">ТикТок</option>
                 <option value="whatsapp">Ватсап</option>
+                <option value="onlyfans">OnlyFans</option>
+                <option value="tiktok">ТикТок</option>
+                <option value="instagram">Instagram</option>
+                <option value="threads">Threads</option>
+                <option value="x">X (Twitter)</option>
+                <option value="reddit">Reddit</option>
+                <option value="snapchat">Snapchat</option>
+                <option value="youtube">YouTube</option>
               </select>
             </div>
             <div>
@@ -197,8 +217,8 @@
               <input class="widget-input" id="new-acc-role" value="Основной" />
             </div>
             <div>
-              <label class="field-label" for="new-acc-color">Неоновый цвет</label>
-              <input class="widget-input" type="color" id="new-acc-color" value="#00e5ff" style="height: 36px; padding: 3px;" />
+              <label class="field-label" for="new-acc-color">Акцентный цвет</label>
+              <input class="widget-input" type="color" id="new-acc-color" value="#56ccf2" style="height: 36px; padding: 3px;" />
             </div>
           </div>
           <div class="modal-actions">
@@ -265,10 +285,14 @@
           <button class="icon-square-btn" type="button" data-close-modal="modal-add-media" aria-label="Закрыть">✕</button>
         </div>
         <form id="form-add-media" style="display: flex; flex-direction: column; gap: 12px;">
-          <div>
-            <label class="field-label" for="new-media-file">Файл (аудио или видео)</label>
-            <input class="widget-input" type="file" id="new-media-file" accept="audio/*,video/*" />
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+            <span class="field-label" style="margin-bottom: 0;">Источник</span>
+            <div class="segmented-group">
+              <button type="button" class="segmented-btn is-active" data-media-source-mode="file" style="--card-rgb: 86, 204, 242;">Загрузить файл</button>
+              <button type="button" class="segmented-btn" data-media-source-mode="record" style="--card-rgb: 255, 77, 141;">Записать в приложении</button>
+            </div>
           </div>
+
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
             <div>
               <label class="field-label" for="new-media-type">Тип</label>
@@ -282,6 +306,51 @@
               <select class="widget-input" id="new-media-category" required></select>
             </div>
           </div>
+
+          <div id="media-mode-file">
+            <label class="field-label" for="new-media-file">Файл (аудио или видео)</label>
+            <input class="widget-input" type="file" id="new-media-file" accept="audio/*,video/*" />
+          </div>
+
+          <div id="media-mode-record" class="recorder-pane" style="display: none;">
+            <div class="rec-circle-frame" id="rec-circle-wrap" style="display: none;">
+              <video class="rec-circle-video" id="rec-live-video" muted playsinline></video>
+              <video class="rec-circle-video" id="rec-play-video" controls playsinline style="display: none;"></video>
+            </div>
+
+            <div class="rec-voice-bar-wrap" id="rec-voice-wave">
+              <span class="rec-timer-pill" id="rec-timer">0:00</span>
+              <div class="voice-wave" style="height: 26px;">
+                <span class="voice-wave-bar" style="height: 40%;"></span>
+                <span class="voice-wave-bar" style="height: 78%;"></span>
+                <span class="voice-wave-bar" style="height: 55%;"></span>
+                <span class="voice-wave-bar" style="height: 92%;"></span>
+                <span class="voice-wave-bar" style="height: 62%;"></span>
+                <span class="voice-wave-bar" style="height: 85%;"></span>
+                <span class="voice-wave-bar" style="height: 48%;"></span>
+                <span class="voice-wave-bar" style="height: 72%;"></span>
+                <span class="voice-wave-bar" style="height: 90%;"></span>
+                <span class="voice-wave-bar" style="height: 52%;"></span>
+              </div>
+            </div>
+
+            <audio class="rec-audio-preview" id="rec-play-audio" controls style="display: none;"></audio>
+
+            <div class="rec-controls-row">
+              <button type="button" class="btn btn-primary btn-sm" id="rec-start-btn">
+                <span class="rec-dot-pulse"></span>
+                <span>Начать запись</span>
+              </button>
+              <button type="button" class="btn btn-danger-ghost btn-sm" id="rec-stop-btn" style="display: none;">
+                <span>Остановить</span>
+              </button>
+              <button type="button" class="btn btn-outline btn-sm" id="rec-retry-btn" style="display: none;">
+                <span>Перезаписать</span>
+              </button>
+            </div>
+
+            <div class="rec-status-text" id="rec-status-text">Нажмите «Начать запись», чтобы записать прямо сейчас</div>
+          </div>
           <div>
             <label class="field-label" for="new-media-title">Название</label>
             <input class="widget-input" id="new-media-title" required placeholder="Например: Как проходит день (уютно)" />
@@ -291,7 +360,10 @@
             <input class="widget-input" id="new-media-trigger" required placeholder="Например: Если спросили «как дела?» или «чем занята?»" />
           </div>
           <div>
-            <label class="field-label" for="new-media-transcript">Тезис / расшифровка (что рассказывает)</label>
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px;">
+              <label class="field-label" for="new-media-transcript" style="margin-bottom: 0;">Тезис / расшифровка (что рассказывает)</label>
+              <button type="button" class="whisper-mini-btn" id="new-media-whisper-btn">Распознать (Whisper)</button>
+            </div>
             <textarea class="widget-textarea" id="new-media-transcript" placeholder="Кратко: о чём говорит в этом ГС или кружке"></textarea>
           </div>
           <div class="modal-actions">
@@ -329,6 +401,22 @@
         </form>
       </div>
     </div>
+
+    <!-- Slide-over Drawer: Notifications / Pulse -->
+    <div class="pulse-backdrop" id="pulse-backdrop"></div>
+    <aside class="pulse-drawer" id="pulse-drawer" aria-label="Пульс и уведомления">
+      <div class="pulse-drawer-head">
+        <div>
+          <h2 class="modal-title" style="font-size: 16px;">Пульс и уведомления</h2>
+          <p style="font-size: 11.5px; color: var(--text-muted);">События ИИ, смены прогрева и отправки за последний час</p>
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center;">
+          <button class="btn btn-outline btn-sm" type="button" id="pulse-clear-btn">Очистить</button>
+          <button class="icon-square-btn" type="button" id="pulse-close-btn" aria-label="Закрыть">✕</button>
+        </div>
+      </div>
+      <div class="pulse-events-list" id="pulse-events-list"></div>
+    </aside>
 
     <div class="toast-container" id="toast-container"></div>
   </body>
