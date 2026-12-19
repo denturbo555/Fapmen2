@@ -43,25 +43,15 @@ button {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 46, 147, 0.28);
+  background: rgba(255, 255, 255, 0.14);
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 229, 255, 0.48);
+  background: rgba(255, 255, 255, 0.25);
 }
 
-/* Animated Vice City Night Sky Shell */
-@keyframes viceSkyGlow {
-  0%,
-  100% {
-    background-position: 0% 50%, 100% 0%, 50% 100%;
-  }
-  50% {
-    background-position: 15% 35%, 85% 15%, 45% 90%;
-  }
-}
-
+/* Dark Vignette Edges + Brighter Warm Center Shell */
 .app-shell {
   display: flex;
   min-height: 100vh;
@@ -69,31 +59,29 @@ button {
   position: relative;
   background-color: var(--bg-canvas);
   background-image:
-    radial-gradient(ellipse 72% 52% at 86% -4%, rgba(var(--accent-coral-rgb), 0.36), transparent 64%),
-    radial-gradient(ellipse 64% 48% at 14% 96%, rgba(var(--accent-cyan-rgb), 0.32), transparent 62%),
-    radial-gradient(ellipse 58% 46% at 52% 18%, rgba(var(--accent-gold-rgb), 0.22), transparent 65%),
-    linear-gradient(155deg, #2d164d 0%, #3d1c5a 45%, #231444 100%);
-  background-size: 115% 115%;
-  animation: viceSkyGlow 16s ease-in-out infinite;
+    radial-gradient(ellipse 68% 62% at 50% 48%, transparent 38%, rgba(5, 2, 12, 0.72) 82%, rgba(3, 1, 8, 0.96) 100%),
+    radial-gradient(ellipse 52% 46% at 58% 42%, rgba(var(--accent-coral-rgb), 0.16), transparent 66%),
+    radial-gradient(ellipse 46% 42% at 44% 56%, rgba(var(--accent-cyan-rgb), 0.12), transparent 68%),
+    radial-gradient(ellipse 62% 54% at 52% 48%, #341a58 0%, #1c0e33 58%, #0a0514 100%);
 }
 
 .app-shell.is-low-glow {
   background-image:
-    radial-gradient(ellipse 60% 40% at 84% -6%, rgba(var(--accent-coral-rgb), 0.2), transparent 62%),
-    radial-gradient(ellipse 52% 40% at 15% 98%, rgba(var(--accent-cyan-rgb), 0.18), transparent 62%),
-    linear-gradient(155deg, #261342 0%, #31174a 50%, #1f1138 100%);
-  animation: none;
+    radial-gradient(ellipse 68% 62% at 50% 48%, transparent 40%, rgba(4, 2, 10, 0.8) 85%, rgba(2, 1, 6, 0.98) 100%),
+    radial-gradient(ellipse 56% 50% at 52% 48%, #261442 0%, #150b26 60%, #090412 100%);
 }
 
-/* Collapsible Frosted Glass Sidebar */
+/* Collapsible 3D Satin-Metal Sidebar */
 .sidebar {
   width: var(--sidebar-width);
   flex-shrink: 0;
-  background: var(--bg-sidebar);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border-right: 1px solid rgba(255, 46, 147, 0.2);
-  box-shadow: 6px 0 36px rgba(10, 4, 24, 0.65);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, transparent 22%, rgba(0, 0, 0, 0.35) 100%),
+    var(--bg-sidebar);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-right: 1px solid var(--border-subtle);
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.06), 8px 0 30px rgba(0, 0, 0, 0.58);
   display: flex;
   flex-direction: column;
   position: sticky;
@@ -132,16 +120,6 @@ button {
   overflow: hidden;
 }
 
-@keyframes logoRingPulse {
-  0%,
-  100% {
-    box-shadow: 0 0 18px rgba(var(--accent-rose-rgb), 0.45), 0 0 28px rgba(var(--accent-cyan-rgb), 0.2);
-  }
-  50% {
-    box-shadow: 0 0 24px rgba(var(--accent-cyan-rgb), 0.5), 0 0 32px rgba(var(--accent-gold-rgb), 0.35);
-  }
-}
-
 .brand-logo-wrap {
   width: 40px;
   height: 40px;
@@ -149,7 +127,6 @@ button {
   border-radius: 50%;
   padding: 2px;
   background: var(--grad-vice);
-  animation: logoRingPulse 5s ease-in-out infinite;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -157,7 +134,7 @@ button {
 }
 
 .brand-logo-wrap:hover {
-  transform: scale(1.06) rotate(-3deg);
+  transform: scale(1.04);
 }
 
 .brand-logo {
@@ -191,7 +168,6 @@ button {
   letter-spacing: 0.16em;
   color: var(--accent-gold);
   text-transform: uppercase;
-  text-shadow: 0 0 12px rgba(var(--accent-gold-rgb), 0.45);
   white-space: nowrap;
 }
 
@@ -215,9 +191,8 @@ button {
 
 .sidebar-toggle-btn:hover {
   color: var(--text-primary);
-  border-color: var(--accent-cyan);
-  background: rgba(var(--accent-cyan-rgb), 0.14);
-  box-shadow: 0 0 12px rgba(var(--accent-cyan-rgb), 0.28);
+  border-color: var(--border-strong);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .sidebar-toggle-btn svg {
@@ -230,9 +205,9 @@ button {
   top: 21px;
   width: 26px;
   height: 26px;
-  background: #1a0f35;
-  border-color: rgba(var(--accent-rose-rgb), 0.48);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+  background: #1d162e;
+  border-color: var(--border-medium);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
 }
 
 .sidebar.is-collapsed .sidebar-toggle-btn svg {
@@ -302,16 +277,19 @@ button {
 .nav-item.is-active {
   color: #ffffff;
   font-weight: 600;
-  background: linear-gradient(
-    90deg,
-    rgba(var(--accent-rose-rgb), 0.28) 0%,
-    rgba(var(--accent-violet-rgb), 0.18) 55%,
-    rgba(var(--accent-cyan-rgb), 0.12) 100%
-  );
-  border-color: rgba(var(--accent-rose-rgb), 0.52);
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.02) 48%, rgba(0, 0, 0, 0.18) 100%),
+    linear-gradient(
+      90deg,
+      rgba(var(--accent-rose-rgb), 0.24) 0%,
+      rgba(var(--accent-coral-rgb), 0.14) 55%,
+      rgba(var(--accent-gold-rgb), 0.08) 100%
+    );
+  border-color: rgba(var(--accent-rose-rgb), 0.42);
   box-shadow:
-    inset 3px 0 0 var(--accent-cyan),
-    0 6px 22px rgba(var(--accent-rose-rgb), 0.18);
+    inset 3px 0 0 var(--accent-gold),
+    var(--metal-bevel),
+    0 6px 16px rgba(0, 0, 0, 0.38);
 }
 
 .nav-item-icon {
@@ -322,12 +300,11 @@ button {
   align-items: center;
   justify-content: center;
   color: inherit;
-  transition: color var(--duration-fast) ease, filter var(--duration-fast) ease;
+  transition: color var(--duration-fast) ease;
 }
 
 .nav-item.is-active .nav-item-icon {
-  color: var(--accent-cyan);
-  filter: drop-shadow(0 0 8px rgba(var(--accent-cyan-rgb), 0.65));
+  color: var(--accent-gold);
 }
 
 .nav-item-label {
@@ -353,7 +330,6 @@ button {
 
 .status-dot.is-online {
   background: var(--accent-mint);
-  box-shadow: 0 0 10px rgba(var(--accent-mint-rgb), 0.85);
 }
 
 .nav-count-pill {
@@ -361,9 +337,9 @@ button {
   font-weight: 700;
   padding: 2px 8px;
   border-radius: var(--radius-pill);
-  background: rgba(0, 229, 255, 0.12);
-  color: var(--accent-cyan);
-  border: 1px solid rgba(0, 229, 255, 0.28);
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
 }
 
 .sidebar.is-collapsed .nav-item {
@@ -450,10 +426,13 @@ button {
   position: sticky;
   top: 0;
   z-index: 30;
-  background: rgba(46, 23, 78, 0.68);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(0, 0, 0, 0.22) 100%),
+    rgba(22, 12, 42, 0.88);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  border-bottom: 1px solid rgba(255, 190, 85, 0.24);
+  border-bottom: 1px solid var(--border-subtle);
+  box-shadow: var(--metal-bevel), 0 8px 24px rgba(0, 0, 0, 0.45);
 }
 
 .topbar {
@@ -492,26 +471,32 @@ button {
   gap: 10px;
   padding: 7px 14px;
   border-radius: var(--radius-pill);
-  background: linear-gradient(135deg, rgba(var(--accent-rose-rgb), 0.22), rgba(var(--accent-cyan-rgb), 0.16));
-  border: 1px solid rgba(var(--accent-cyan-rgb), 0.42);
+  background:
+    var(--metal-sheen),
+    rgba(46, 26, 78, 0.88);
+  border: 1px solid var(--border-medium);
   color: #ffffff;
   font-size: 13px;
   font-weight: 600;
-  box-shadow: 0 0 20px rgba(var(--accent-rose-rgb), 0.2);
+  box-shadow: var(--metal-bevel), 0 4px 12px rgba(0, 0, 0, 0.4);
   transition: all var(--duration-fast) ease;
 }
 
 .messengers-trigger:hover {
-  border-color: var(--accent-cyan);
-  box-shadow: 0 0 24px rgba(var(--accent-cyan-rgb), 0.35);
+  border-color: var(--accent-coral);
+  background:
+    var(--metal-sheen),
+    rgba(60, 34, 98, 0.94);
   transform: translateY(-1px);
 }
 
 .messengers-trigger.is-open {
-  background: var(--grad-vice);
-  border-color: transparent;
-  color: #0b0618;
-  box-shadow: 0 4px 24px rgba(var(--accent-rose-rgb), 0.4);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, transparent 50%, rgba(0, 0, 0, 0.2) 100%),
+    var(--grad-sunset);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  box-shadow: var(--metal-bevel-strong), 0 6px 16px rgba(0, 0, 0, 0.45);
 }
 
 .messengers-trigger-chevron {
@@ -580,10 +565,31 @@ button {
 }
 
 .messengers-bar {
-  padding: 4px 28px 16px;
+  padding: 6px 28px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.messengers-group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.messengers-group-title {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent-gold);
+  opacity: 0.85;
+}
+
+.messengers-group-items {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
@@ -614,32 +620,35 @@ button {
 }
 
 .messenger-app-card {
-  --msg-rgb: 0, 229, 255;
+  --msg-rgb: 86, 204, 242;
   display: inline-flex;
   align-items: center;
   gap: 11px;
   padding: 9px 15px;
   border-radius: var(--radius-md);
-  border: 1px solid rgba(var(--msg-rgb), 0.3);
+  border: 1px solid rgba(var(--msg-rgb), 0.28);
   background:
-    radial-gradient(circle at 15% 50%, rgba(var(--msg-rgb), 0.2), transparent 65%),
-    rgba(26, 15, 52, 0.85);
+    radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.08), rgba(0, 0, 0, 0.26) 85%),
+    rgba(28, 16, 48, 0.92);
+  box-shadow: var(--metal-bevel), 0 6px 14px rgba(0, 0, 0, 0.38);
   color: var(--text-primary);
   transition: all var(--duration-fast) var(--ease-smooth);
 }
 
 .messenger-app-card:hover {
-  transform: translateY(-2px);
-  border-color: rgb(var(--msg-rgb));
-  box-shadow: 0 6px 22px rgba(var(--msg-rgb), 0.28);
+  transform: translateY(-1px);
+  border-color: rgba(var(--msg-rgb), 0.65);
+  background:
+    radial-gradient(circle at 50% 42%, rgba(var(--msg-rgb), 0.14), rgba(0, 0, 0, 0.24) 85%),
+    rgba(38, 22, 64, 0.96);
 }
 
 .messenger-app-card.is-selected {
-  border-color: rgb(var(--msg-rgb));
+  border-color: rgba(var(--msg-rgb), 0.85);
   background:
-    radial-gradient(circle at 15% 50%, rgba(var(--msg-rgb), 0.34), transparent 70%),
-    rgba(38, 21, 74, 0.95);
-  box-shadow: 0 0 24px rgba(var(--msg-rgb), 0.35);
+    radial-gradient(circle at 50% 42%, rgba(var(--msg-rgb), 0.2), rgba(0, 0, 0, 0.3) 90%),
+    rgba(44, 24, 74, 0.98);
+  box-shadow: var(--metal-bevel-strong), 0 8px 18px rgba(0, 0, 0, 0.48);
 }
 
 .messenger-app-logo {

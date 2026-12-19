@@ -51,12 +51,18 @@
    * Renders a compact card for either an Account (Профиль) or a Contact (Общение).
    */
   function renderCompactCard(item, options) {
-    const { escapeHtml, hexToRgb, getAccountById } = Fapmen.store;
+    const { escapeHtml, hexToRgb, getAccountById, formatContactAge } = Fapmen.store;
     const rgb = hexToRgb(item.accentHex);
-    const previewText = item.aboutShort || "Описание не задано";
+    const previewText = options.isContact
+      ? item.warmupReason || item.aboutShort || "Описание не задано"
+      : item.aboutShort || "Описание не задано";
     const linkedAccount = options.isContact ? getAccountById(item.linkedAccountId) : null;
     const platformId = options.isContact ? linkedAccount?.platform || "telegram" : item.platform;
     const actionLabel = options.isContact ? "Перейти в чат" : "Перейти в мессенджер";
+
+    const opModeMap = { autopilot: "Автопилот", drafts: "Черновики", manual: "Ручной" };
+    const opModeLabel = !options.isContact ? opModeMap[item.aiOperator?.mode || "autopilot"] : "";
+    const antiBan = !options.isContact ? item.antiBan || { dailyUsed: 12, dailyLimit: 40, health: "healthy" } : null;
 
     return `
       <article
@@ -85,21 +91,35 @@
             </div>
           </div>
 
-          <p class="bio-card-desc ${item.aboutShort ? "" : "is-empty"}">${escapeHtml(previewText)}</p>
+          <p class="bio-card-desc ${previewText ? "" : "is-empty"}">${escapeHtml(previewText)}</p>
         </div>
 
         <div class="bio-card-bottom">
           ${
             options.isContact
-              ? `<div class="linked-account-chip">${Fapmen.icons.link}<span>${escapeHtml(
-                  linkedAccount ? `${linkedAccount.name} (${linkedAccount.handle})` : "Аккаунт не привязан"
-                )}</span></div>`
-              : ""
+              ? `<div class="contact-meta-strip">
+                  <span class="linked-account-chip">${Fapmen.icons.link}<span>${escapeHtml(
+                    linkedAccount ? `${linkedAccount.name}` : "Не привязан"
+                  )}</span></span>
+                  <span class="contact-age-chip">${Fapmen.icons.clock}<span>${escapeHtml(
+                    formatContactAge(item.lastContactMinutes)
+                  )}</span></span>
+                </div>`
+              : `<div class="contact-meta-strip">
+                  <span class="linked-account-chip">${Fapmen.icons.aiSpark}<span>${escapeHtml(opModeLabel)}</span></span>
+                  <span class="health-chip ${antiBan.health === "risk" ? "is-risk" : ""}">${Fapmen.icons.shield}<span>${antiBan.dailyUsed}/${antiBan.dailyLimit}</span></span>
+                </div>`
           }
 
           <div class="bio-tags-row">
             <span class="bio-tag-primary">${escapeHtml(item.role || "Участник")}</span>
-            ${item.secondaryTag ? `<span class="bio-tag-secondary">${escapeHtml(item.secondaryTag)}</span>` : ""}
+            ${
+              options.isContact && item.followUpSuggested
+                ? `<span class="followup-mini-tag">Follow-up</span>`
+                : item.secondaryTag
+                  ? `<span class="bio-tag-secondary">${escapeHtml(item.secondaryTag)}</span>`
+                  : ""
+            }
           </div>
 
           <div class="bio-card-actions-row">
@@ -107,6 +127,19 @@
               <span>${actionLabel}</span>
               ${Fapmen.icons.externalArrow}
             </button>
+            ${
+              options.isContact
+                ? `<button
+                    class="bio-card-stop-btn ${item.aiPaused ? "is-paused" : ""}"
+                    type="button"
+                    data-toggle-ai-pause="${item.id}"
+                    title="${item.aiPaused ? "Возобновить ИИ" : "Стоп ИИ — перехватить диалог"}"
+                  >
+                    ${Fapmen.icons.stopHand}
+                    <span>${item.aiPaused ? "Пуск ИИ" : "Стоп ИИ"}</span>
+                  </button>`
+                : ""
+            }
             <button
               class="bio-card-expand-btn"
               type="button"
@@ -119,6 +152,239 @@
           </div>
         </div>
       </article>
+    `;
+  }
+
+  function renderAccountOperatorPanel(item) {
+    const { escapeHtml } = Fapmen.store;
+    const op = item.aiOperator || {};
+    const ab = item.antiBan || { dailyUsed: 14, dailyLimit: 40, health: "healthy", proxy: "NL-Proxy #1" };
+    return `
+      <div class="widgets-grid">
+        <div class="widget-box">
+          <div class="widget-box-head">
+            <div class="widget-box-titles">
+              <span class="widget-title">Режим ИИ</span>
+              <span class="widget-desc">автопилот 24/7 или черновики в 1 тап</span>
+            </div>
+            <span class="widget-type-tag">ОПЕРАТОР</span>
+          </div>
+          <div class="segmented-group">
+            ${[
+              { id: "autopilot", label: "Автопилот 24/7" },
+              { id: "drafts", label: "Черновики" },
+              { id: "manual", label: "Ручной" }
+            ]
+              .map(
+                (m) => `
+              <button
+                type="button"
+                class="segmented-btn ${op.mode === m.id ? "is-active" : ""}"
+                data-op-mode="${m.id}"
+                data-entity-id="${item.id}"
+              >${m.label}</button>
+            `
+              )
+              .join("")}
+          </div>
+        </div>
+
+        <div class="widget-box">
+          <div class="widget-box-head">
+            <div class="widget-box-titles">
+              <span class="widget-title">Анти-бан и лимит</span>
+              <span class="widget-desc">прокси: ${escapeHtml(ab.proxy || "Авто")} · сегодня ${ab.dailyUsed} чатов</span>
+            </div>
+            <span class="widget-type-tag">ЛИМИТ / ДЕНЬ</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <input
+              class="widget-input is-mono"
+              type="number"
+              min="5"
+              max="200"
+              data-antiban-limit="${item.id}"
+              data-entity-id="${item.id}"
+              value="${ab.dailyLimit}"
+              style="max-width: 100px;"
+            />
+            <span class="health-chip ${ab.health === "risk" ? "is-risk" : ""}">${Fapmen.icons.shield}<span>${
+              ab.health === "risk" ? "Близко к лимиту" : "Лимит в норме"
+            }</span></span>
+          </div>
+        </div>
+
+        <div class="widget-box">
+          <div class="widget-box-head">
+            <div class="widget-box-titles">
+              <span class="widget-title">Тон, язык и часовой пояс</span>
+              <span class="widget-desc">стиль ответов персонажа</span>
+            </div>
+            <span class="widget-type-tag">ХАРАКТЕР</span>
+          </div>
+          <div style="display: grid; grid-template-columns: 1.2fr 0.7fr 0.9fr; gap: 8px;">
+            <input class="widget-input" data-op-field="tone" data-entity-id="${item.id}" value="${escapeHtml(op.tone)}" placeholder="Тон" />
+            <input class="widget-input" data-op-field="language" data-entity-id="${item.id}" value="${escapeHtml(op.language)}" placeholder="Язык" />
+            <input class="widget-input" data-op-field="timezone" data-entity-id="${item.id}" value="${escapeHtml(op.timezone)}" placeholder="UTC" />
+          </div>
+        </div>
+
+        <div class="widget-box">
+          <div class="widget-box-head">
+            <div class="widget-box-titles">
+              <span class="widget-title">Имитация живого человека</span>
+              <span class="widget-desc">пауза (${escapeHtml(op.delayRange || "15–45 сек")}) и статусы набора</span>
+            </div>
+            <span class="widget-type-tag">ПАУЗА</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
+            <label class="toggle-row" data-op-toggle="typingSim" data-entity-id="${item.id}">
+              <span class="switch-track ${op.typingSim ? "is-on" : ""}"><span class="switch-thumb"></span></span>
+              <span class="toggle-state-text">Печатает…</span>
+            </label>
+            <label class="toggle-row" data-op-toggle="recordingSim" data-entity-id="${item.id}">
+              <span class="switch-track ${op.recordingSim ? "is-on" : ""}"><span class="switch-thumb"></span></span>
+              <span class="toggle-state-text">Записывает ГС…</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="widget-box" style="grid-column: 1 / -1;">
+          <div class="widget-box-head">
+            <div class="widget-box-titles">
+              <span class="widget-title">Системный промпт / «легенда» и стоп-слова</span>
+              <span class="widget-desc">используется ИИ при ведении диалогов от этого аккаунта</span>
+            </div>
+            <span class="widget-type-tag">ПРОМПТ</span>
+          </div>
+          <textarea class="widget-textarea" data-op-field="personaPrompt" data-entity-id="${item.id}">${escapeHtml(op.personaPrompt)}</textarea>
+          <input class="widget-input" data-op-field="stopWords" data-entity-id="${item.id}" value="${escapeHtml(op.stopWords)}" placeholder="Стоп-слова через запятую" />
+        </div>
+      </div>
+    `;
+  }
+
+  function renderContactAiPanel(item, state) {
+    const { escapeHtml, PLATFORMS, formatContactAge } = Fapmen.store;
+    const drafts = item.aiDrafts || [];
+    const sentIds = item.sentMediaHistory || [];
+    const sentItems = sentIds
+      .map((id) => state.mediaItems.find((m) => m.id === id))
+      .filter(Boolean);
+    const crossLinks = item.crossLinks || [];
+
+    return `
+      <div class="widgets-grid">
+        <div class="widget-box">
+          <div class="widget-box-head">
+            <div class="widget-box-titles">
+              <span class="widget-title">Причина статуса и Follow-up</span>
+              <span class="widget-desc">последнее касание: ${escapeHtml(formatContactAge(item.lastContactMinutes))}</span>
+            </div>
+            <span class="widget-type-tag">ПРОГРЕВ ИИ</span>
+          </div>
+          <input class="widget-input" data-entity-field="warmupReason" data-entity-id="${item.id}" value="${escapeHtml(item.warmupReason)}" placeholder="Причина от ИИ" />
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+            <span style="font-size: 11.5px; color: var(--text-muted);">${
+              item.followUpSuggested ? "Собеседник остывает — пора отправить касание" : "Темп диалога в норме"
+            }</span>
+            <button type="button" class="btn btn-cyan btn-sm" data-send-followup="${item.id}">
+              <span>Follow-up кружок</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="widget-box">
+          <div class="widget-box-head">
+            <div class="widget-box-titles">
+              <span class="widget-title">Сквозная связка площадок</span>
+              <span class="widget-desc">общий профиль, если человек перешёл в другой мессенджер</span>
+            </div>
+            <span class="widget-type-tag">КРОСС-ПРОФИЛЬ</span>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+            ${
+              crossLinks.length
+                ? crossLinks
+                    .map((cl) => {
+                      const p = Fapmen.store.getPlatformInfo(cl.platform);
+                      return `<span class="platform-badge" style="--plat-rgb: ${p.rgb};">${Fapmen.icons[p.id]}<span>${escapeHtml(
+                        `${p.name}: ${cl.handle}`
+                      )}</span></span>`;
+                    })
+                    .join("")
+                : `<span style="font-size: 11.5px; color: var(--text-muted);">Пока привязана только 1 площадка</span>`
+            }
+          </div>
+          <div style="display: flex; gap: 6px;">
+            <select class="media-move-select" data-crosslink-plat="${item.id}" style="max-width: 130px;">
+              ${Object.values(PLATFORMS)
+                .map((p) => `<option value="${p.id}">${escapeHtml(p.name)}</option>`)
+                .join("")}
+            </select>
+            <input class="widget-input" data-crosslink-handle="${item.id}" placeholder="@ник на другой площадке" />
+            <button type="button" class="btn btn-outline btn-sm" data-add-crosslink="${item.id}">Связать</button>
+          </div>
+        </div>
+
+        <div class="widget-box">
+          <div class="widget-box-head">
+            <div class="widget-box-titles">
+              <span class="widget-title">Варианты ответа от ИИ (подтверждение)</span>
+              <span class="widget-desc">отправка текста + подобранного ГС/кружка в 1 тап</span>
+            </div>
+            <span class="widget-type-tag">ЧЕРНОВИКИ</span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            ${drafts
+              .map((dr) => {
+                const media = state.mediaItems.find((m) => m.id === dr.mediaId);
+                return `
+                <div class="draft-row">
+                  <div style="min-width: 0; flex: 1;">
+                    <div style="font-size: 12px; color: var(--text-primary);">${escapeHtml(dr.text)}</div>
+                    ${
+                      media
+                        ? `<div style="font-size: 11px; color: var(--accent-gold); margin-top: 2px;">+ ${
+                            media.type === "circle" ? "Кружок" : "ГС"
+                          }: «${escapeHtml(media.title)}»</div>`
+                        : ""
+                    }
+                  </div>
+                  <button type="button" class="btn btn-primary btn-sm" data-send-draft="${item.id}::${dr.id}">Отправить</button>
+                </div>
+              `;
+              })
+              .join("")}
+          </div>
+        </div>
+
+        <div class="widget-box">
+          <div class="widget-box-head">
+            <div class="widget-box-titles">
+              <span class="widget-title">История отправленных ГС и кружков</span>
+              <span class="widget-desc">защита от повторной отправки одному человеку</span>
+            </div>
+            <span class="widget-type-tag">АНТИ-ПОВТОР</span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 6px;">
+            ${
+              sentItems.length
+                ? sentItems
+                    .map(
+                      (m) => `
+                  <div class="sent-media-pill">
+                    <span>${m.type === "circle" ? "Кружок" : "ГС"}: ${escapeHtml(m.title)}</span>
+                    <span style="color: var(--accent-mint); font-size: 11px;">отправлено</span>
+                  </div>
+                `
+                    )
+                    .join("")
+                : `<span style="font-size: 12px; color: var(--text-muted);">Этому собеседнику ещё не отправлялись ГС или кружки.</span>`
+            }
+          </div>
+        </div>
+      </div>
     `;
   }
 
@@ -223,7 +489,7 @@
             `
                 : `
               <label class="underlined-field">
-                <span class="underlined-label">Мессенджер</span>
+                <span class="underlined-label">Площадка</span>
                 <select class="underlined-select" data-entity-field="platform" data-entity-id="${item.id}">
                   ${Object.values(PLATFORMS)
                     .map(
@@ -284,6 +550,27 @@
               .join("")}
           </div>
         </div>
+
+        <div class="section-divider">
+          <span class="section-divider-label">
+            <span>${options.isContact ? "ВОРОНКА, ЧЕРНОВИКИ ИИ И КРОСС-СВЯЗКИ" : "РЕЖИМ ИИ-ОПЕРАТОРА И АНТИ-БАН"}</span>
+          </span>
+          <span class="section-divider-line"></span>
+          ${
+            options.isContact
+              ? `<button class="btn ${item.aiPaused ? "btn-cyan" : "btn-danger-ghost"} btn-sm" type="button" data-toggle-ai-pause="${item.id}">
+                  ${Fapmen.icons.stopHand}
+                  <span>${item.aiPaused ? "Включить ИИ" : "Стоп ИИ (перехват)"}</span>
+                </button>`
+              : `<span class="badge-pill-green">${item.antiBan?.health === "risk" ? "риск лимита" : "сессия здорова"}</span>`
+          }
+        </div>
+
+        ${
+          options.isContact
+            ? renderContactAiPanel(item, state)
+            : renderAccountOperatorPanel(item)
+        }
 
         <div class="section-divider">
           <span class="section-divider-label">
@@ -425,6 +712,132 @@
    */
   function bindEntityCardEvents(container, items, options, callbacks) {
     const findItem = (id) => items.find((i) => i.id === id);
+
+    container.querySelectorAll("[data-toggle-ai-pause]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const item = findItem(btn.dataset.toggleAiPause);
+        if (!item) return;
+        item.aiPaused = !item.aiPaused;
+        Fapmen.store.addPulseEvent(
+          "ai",
+          item.aiPaused ? `Оператор перехватил «${item.name}»` : `ИИ снова ведёт «${item.name}»`,
+          item.aiPaused ? "Автоответы ИИ остановлены кнопкой «Стоп ИИ»" : "Диалог возвращён под управление ИИ-оператора"
+        );
+        Fapmen.store.save();
+        callbacks.onHeaderSync();
+        callbacks.toast(item.aiPaused ? `Стоп ИИ для «${item.name}»` : `ИИ включён для «${item.name}»`);
+        callbacks.rerender();
+      });
+    });
+
+    container.querySelectorAll("[data-send-draft]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const [itemId, draftId] = btn.dataset.sendDraft.split("::");
+        const item = findItem(itemId);
+        if (!item) return;
+        const draft = (item.aiDrafts || []).find((d) => d.id === draftId);
+        if (!draft) return;
+        if (draft.mediaId && !(item.sentMediaHistory || []).includes(draft.mediaId)) {
+          item.sentMediaHistory = [...(item.sentMediaHistory || []), draft.mediaId];
+        }
+        item.lastContactMinutes = 1;
+        item.followUpSuggested = false;
+        Fapmen.store.addPulseEvent(
+          "media",
+          `Отправлен ответ для «${item.name}»`,
+          draft.text
+        );
+        Fapmen.store.save();
+        callbacks.onHeaderSync();
+        callbacks.toast("Вариант ответа отправлен в чат");
+        callbacks.rerender();
+      });
+    });
+
+    container.querySelectorAll("[data-send-followup]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const item = findItem(btn.dataset.sendFollowup);
+        if (!item) return;
+        if (!(item.sentMediaHistory || []).includes("med-2")) {
+          item.sentMediaHistory = [...(item.sentMediaHistory || []), "med-2"];
+        }
+        item.lastContactMinutes = 1;
+        item.followUpSuggested = false;
+        item.warmupStatus = "ok";
+        item.warmupReason = "Отправлено мягкое касание (кружок), ждём отклик";
+        Fapmen.store.addPulseEvent(
+          "media",
+          `Follow-up для «${item.name}»`,
+          "Отправлен кружок из категории «Как дела / Настроение»"
+        );
+        Fapmen.store.save();
+        callbacks.onHeaderSync();
+        callbacks.toast(`Follow-up кружок отправлен для «${item.name}»`);
+        callbacks.rerender();
+      });
+    });
+
+    container.querySelectorAll("[data-add-crosslink]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const item = findItem(btn.dataset.addCrosslink);
+        if (!item) return;
+        const platEl = container.querySelector(`[data-crosslink-plat="${item.id}"]`);
+        const handleEl = container.querySelector(`[data-crosslink-handle="${item.id}"]`);
+        const plat = platEl?.value || "telegram";
+        const handle = handleEl?.value.trim();
+        if (!handle) return;
+        item.crossLinks = [...(item.crossLinks || []), { platform: plat, handle }];
+        Fapmen.store.save();
+        callbacks.toast("Площадка привязана к единому профилю");
+        callbacks.rerender();
+      });
+    });
+
+    container.querySelectorAll("[data-op-field]").forEach((input) => {
+      const eventName = input.tagName === "SELECT" ? "change" : "input";
+      input.addEventListener(eventName, (e) => {
+        const item = findItem(input.dataset.entityId);
+        if (!item) return;
+        item.aiOperator = item.aiOperator || {};
+        item.aiOperator[input.dataset.opField] = e.target.value;
+        Fapmen.store.save();
+      });
+    });
+
+    container.querySelectorAll("[data-op-mode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const item = findItem(btn.dataset.entityId);
+        if (!item) return;
+        item.aiOperator = item.aiOperator || {};
+        item.aiOperator.mode = btn.dataset.opMode;
+        Fapmen.store.save();
+        callbacks.rerender();
+      });
+    });
+
+    container.querySelectorAll("[data-op-toggle]").forEach((el) => {
+      el.addEventListener("click", () => {
+        const item = findItem(el.dataset.entityId);
+        if (!item) return;
+        const key = el.dataset.opToggle;
+        item.aiOperator = item.aiOperator || {};
+        item.aiOperator[key] = !item.aiOperator[key];
+        Fapmen.store.save();
+        callbacks.rerender();
+      });
+    });
+
+    container.querySelectorAll("[data-antiban-limit]").forEach((input) => {
+      input.addEventListener("input", (e) => {
+        const item = findItem(input.dataset.entityId);
+        if (!item) return;
+        item.antiBan = item.antiBan || {};
+        item.antiBan.dailyLimit = Math.max(5, Number(e.target.value) || 40);
+        item.antiBan.health = item.antiBan.dailyUsed > item.antiBan.dailyLimit * 0.8 ? "risk" : "healthy";
+        Fapmen.store.save();
+      });
+    });
 
     container.querySelectorAll("[data-open-target]").forEach((btn) => {
       btn.addEventListener("click", (e) => {

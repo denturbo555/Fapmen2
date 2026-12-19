@@ -36,46 +36,46 @@
     trigger.classList.toggle("is-open", Boolean(state.messengersPanelOpen));
     trigger.setAttribute("aria-expanded", String(Boolean(state.messengersPanelOpen)));
 
-    const activeFilterName =
-      state.messengerFilter === "all" ? "Все" : Fapmen.store.getPlatformInfo(state.messengerFilter).name;
-    if (activeTag) activeTag.textContent = activeFilterName;
+    const selectedPlat = Fapmen.store.getPlatformInfo(state.messengerFilter);
+    if (activeTag) activeTag.textContent = selectedPlat.name;
 
-    const platforms = [
-      Fapmen.store.PLATFORMS.telegram,
-      Fapmen.store.PLATFORMS.tiktok,
-      Fapmen.store.PLATFORMS.whatsapp
-    ];
+    const allPlatforms = Object.values(Fapmen.store.PLATFORMS);
+    const messengers = allPlatforms.filter((p) => p.kind === "messenger");
+    const socials = allPlatforms.filter((p) => p.kind === "social");
+
+    const renderPlatBtn = (plat) => {
+      const accCount = state.accounts.filter((a) => a.platform === plat.id).length;
+      const isSelected = state.messengerFilter === plat.id;
+      return `
+        <button
+          type="button"
+          class="messenger-app-card ${isSelected ? "is-selected" : ""}"
+          data-select-messenger="${plat.id}"
+          style="--msg-rgb: ${plat.rgb};"
+        >
+          <span class="messenger-app-logo">${Fapmen.icons[plat.id]}</span>
+          <span class="messenger-app-info">
+            <span class="messenger-app-name">${plat.name}</span>
+            <span class="messenger-app-meta">${accCount} акк.</span>
+          </span>
+        </button>
+      `;
+    };
 
     bar.innerHTML = `
-      <button
-        type="button"
-        class="messenger-chip-all ${state.messengerFilter === "all" ? "is-selected" : ""}"
-        data-select-messenger="all"
-      >
-        ${Fapmen.icons.appsGrid}
-        <span>Все (${state.accounts.length})</span>
-      </button>
+      <div class="messengers-group">
+        <span class="messengers-group-title">Мессенджеры</span>
+        <div class="messengers-group-items">
+          ${messengers.map(renderPlatBtn).join("")}
+        </div>
+      </div>
 
-      ${platforms
-        .map((plat) => {
-          const accCount = state.accounts.filter((a) => a.platform === plat.id).length;
-          const isSelected = state.messengerFilter === plat.id;
-          return `
-          <button
-            type="button"
-            class="messenger-app-card ${isSelected ? "is-selected" : ""}"
-            data-select-messenger="${plat.id}"
-            style="--msg-rgb: ${plat.rgb};"
-          >
-            <span class="messenger-app-logo">${Fapmen.icons[plat.id]}</span>
-            <span class="messenger-app-info">
-              <span class="messenger-app-name">${plat.name}</span>
-              <span class="messenger-app-meta">${accCount} акк. · подключён</span>
-            </span>
-          </button>
-        `;
-        })
-        .join("")}
+      <div class="messengers-group">
+        <span class="messengers-group-title">Соцсети</span>
+        <div class="messengers-group-items">
+          ${socials.map(renderPlatBtn).join("")}
+        </div>
+      </div>
     `;
 
     bar.querySelectorAll("[data-select-messenger]").forEach((btn) => {
@@ -106,15 +106,28 @@
     const chatPill = document.getElementById("nav-count-chat");
     const mediaPill = document.getElementById("nav-count-media");
     const summaryEl = document.getElementById("sidebar-summary-counts");
-    if (profPill) profPill.textContent = String(state.accounts.length);
-    if (chatPill) chatPill.textContent = String(state.contacts.length);
+    const visibleAcc = Fapmen.store.getVisibleAccounts();
+    const visibleCnt = Fapmen.store.getVisibleContacts();
+    if (profPill) profPill.textContent = String(visibleAcc.length);
+    if (chatPill) chatPill.textContent = String(visibleCnt.length);
     if (mediaPill) mediaPill.textContent = String(state.mediaItems.length);
-    if (summaryEl) summaryEl.textContent = `${state.accounts.length} / ${state.contacts.length}`;
+    if (summaryEl) summaryEl.textContent = `${visibleAcc.length} / ${visibleCnt.length}`;
+
+    const roleLabel = document.getElementById("topbar-role-label");
+    if (roleLabel) {
+      roleLabel.textContent = state.settings.currentRole === "operator" ? "Оператор" : "Владелец";
+    }
 
     const bcCurrent = document.getElementById("breadcrumb-current");
     if (bcCurrent) bcCurrent.textContent = TAB_TITLES[state.activeTab] || "Профиль";
 
+    const topbarSummary = document.getElementById("topbar-summary-text");
+    if (topbarSummary) {
+      topbarSummary.textContent = `${Object.keys(Fapmen.store.PLATFORMS).length} площадок активно`;
+    }
+
     renderMessengersBar();
+    if (Fapmen.pulse) Fapmen.pulse.renderPulseDrawer();
   }
 
   function openModal(id) {
@@ -125,18 +138,22 @@
   function closeModal(id) {
     const modal = document.getElementById(id);
     if (modal) modal.classList.remove("is-open");
+    if (id === "modal-add-media" && Fapmen.mediaRecorder) {
+      Fapmen.mediaRecorder.resetAll("file");
+    }
   }
 
   function closeAllModals() {
-    document.querySelectorAll(".modal-backdrop.is-open").forEach((m) => m.classList.remove("is-open"));
+    document.querySelectorAll(".modal-backdrop.is-open").forEach((m) => closeModal(m.id));
   }
 
   function openAddAccountModal() {
     const state = Fapmen.store.getState();
     const platSelect = document.getElementById("new-acc-platform");
-    if (state.messengerFilter !== "all") {
-      platSelect.value = state.messengerFilter;
-    }
+    platSelect.innerHTML = Object.values(Fapmen.store.PLATFORMS)
+      .map((p) => `<option value="${p.id}">${Fapmen.store.escapeHtml(p.name)}</option>`)
+      .join("");
+    platSelect.value = Fapmen.store.getPlatformInfo(state.messengerFilter).id;
     const defaultPlat = Fapmen.store.getPlatformInfo(platSelect.value);
     document.getElementById("new-acc-name").value = "";
     document.getElementById("new-acc-handle").value = "";
@@ -159,7 +176,11 @@
     }
 
     const select = document.getElementById("new-cnt-account");
-    select.innerHTML = state.accounts
+    const preferredAccounts = state.accounts.filter((a) => a.platform === state.messengerFilter);
+    const orderedAccounts = preferredAccounts.length
+      ? [...preferredAccounts, ...state.accounts.filter((a) => a.platform !== state.messengerFilter)]
+      : state.accounts;
+    select.innerHTML = orderedAccounts
       .map(
         (acc) =>
           `<option value="${acc.id}">${Fapmen.store.escapeHtml(
@@ -190,7 +211,7 @@
     }
   }
 
-  function openAddMediaModal(defaultCatId, prefilledFile) {
+  function openAddMediaModal(defaultCatId, prefilledFile, sourceMode) {
     const state = Fapmen.store.getState();
     const catSelect = document.getElementById("new-media-category");
     catSelect.innerHTML = state.mediaCategories
@@ -207,6 +228,9 @@
     pendingUploadedFile = null;
     if (prefilledFile) {
       applyMediaFileToForm(prefilledFile);
+    }
+    if (Fapmen.mediaRecorder) {
+      Fapmen.mediaRecorder.resetAll(sourceMode || "file");
     }
     openModal("modal-add-media");
     setTimeout(() => document.getElementById("new-media-title").focus(), 40);
@@ -256,6 +280,9 @@
     if (params.has("messengers")) {
       state.messengersPanelOpen = params.get("messengers") === "1";
     }
+    if (params.has("messenger") && Fapmen.store.PLATFORMS[params.get("messenger")]) {
+      state.messengerFilter = params.get("messenger");
+    }
     if (params.has("collapsed")) {
       state.sidebarCollapsed = params.get("collapsed") === "1";
     }
@@ -280,6 +307,45 @@
     document.getElementById("icon-reset-demo").innerHTML = Fapmen.icons.reset;
     document.getElementById("icon-messengers-btn").innerHTML = Fapmen.icons.appsGrid;
     document.getElementById("icon-messengers-chevron").innerHTML = Fapmen.icons.chevronDown;
+    document.getElementById("icon-role-shield").innerHTML = Fapmen.icons.shield;
+    document.getElementById("icon-pulse-bell").innerHTML = Fapmen.icons.bell;
+
+    // Pulse / Notifications Drawer events
+    document.getElementById("pulse-toggle-btn").addEventListener("click", () => {
+      state.pulsePanelOpen = !state.pulsePanelOpen;
+      Fapmen.store.save();
+      Fapmen.pulse.renderPulseDrawer();
+    });
+
+    document.getElementById("pulse-close-btn").addEventListener("click", () => {
+      state.pulsePanelOpen = false;
+      Fapmen.store.save();
+      Fapmen.pulse.renderPulseDrawer();
+    });
+
+    document.getElementById("pulse-backdrop").addEventListener("click", () => {
+      state.pulsePanelOpen = false;
+      Fapmen.store.save();
+      Fapmen.pulse.renderPulseDrawer();
+    });
+
+    document.getElementById("pulse-clear-btn").addEventListener("click", () => {
+      state.pulseEvents = [];
+      Fapmen.store.save();
+      Fapmen.pulse.renderPulseDrawer();
+      showToast("Лента уведомлений очищена");
+    });
+
+    // Quick role toggle in topbar
+    document.getElementById("topbar-role-btn").addEventListener("click", () => {
+      state.settings.currentRole = state.settings.currentRole === "operator" ? "owner" : "operator";
+      Fapmen.store.save();
+      syncShell();
+      renderWorkspace();
+      showToast(
+        state.settings.currentRole === "operator" ? "Режим: Оператор / Чаттер" : "Режим: Владелец"
+      );
+    });
 
     // Sidebar collapse/expand
     document.getElementById("sidebar-toggle-btn").addEventListener("click", () => {
@@ -339,9 +405,13 @@
 
     document.querySelectorAll(".modal-backdrop").forEach((modal) => {
       modal.addEventListener("click", (e) => {
-        if (e.target === modal) modal.classList.remove("is-open");
+        if (e.target === modal) closeModal(modal.id);
       });
     });
+
+    if (Fapmen.mediaRecorder) {
+      Fapmen.mediaRecorder.init();
+    }
 
     // Create Account + Card
     document.getElementById("form-add-account").addEventListener("submit", (e) => {
@@ -351,33 +421,42 @@
       const rawHandle = document.getElementById("new-acc-handle").value.trim();
       const handle = rawHandle || (platform === "whatsapp" ? "+7 999 123-45-67" : "@new_account");
       const role = document.getElementById("new-acc-role").value.trim() || "Основной";
-      const accentHex = document.getElementById("new-acc-color").value || "#00e5ff";
+      const accentHex = document.getElementById("new-acc-color").value || "#58b2d4";
 
       const newId = `acc-${Date.now()}`;
-      state.accounts.push({
-        id: newId,
-        platform,
-        name,
-        handle,
-        status: "active",
-        statusLabel: "онлайн",
-        role,
-        secondaryTag: Fapmen.store.getPlatformInfo(platform).name,
-        visibilityBadge: "ПОДКЛЮЧЁН",
-        theme: "Vice City Neon",
-        priority: "по умолчанию",
-        aboutShort: "",
-        aboutFull: "",
-        accentHex,
-        modules: {
-          "Автосинхронизация": true,
-          "Приём лидов": true,
-          "Статус онлайн": true,
-          "Анти-спам": false,
-          "Вебхук": false
-        },
-        customSettings: Fapmen.store.createCustomSettings(accentHex, handle)
-      });
+      state.messengerFilter = platform;
+      state.accounts.push(
+        Fapmen.store.enrichAccount(
+          {
+            id: newId,
+            platform,
+            name,
+            handle,
+            status: "active",
+            statusLabel: "онлайн",
+            role,
+            secondaryTag: Fapmen.store.getPlatformInfo(platform).name,
+            visibilityBadge: "ПОДКЛЮЧЁН",
+            theme: "Vice City Neon",
+            priority: "по умолчанию",
+            aboutShort: "",
+            aboutFull: "",
+            accentHex,
+            modules: {
+              "Автосинхронизация": true,
+              "Приём лидов": true,
+              "Статус онлайн": true,
+              "Анти-спам": false,
+              "Вебхук": false
+            },
+            customSettings: Fapmen.store.createCustomSettings(accentHex, handle)
+          },
+          state.accounts.length
+        )
+      );
+      if (!state.settings.assignedAccountIds.includes(newId)) {
+        state.settings.assignedAccountIds.push(newId);
+      }
 
       state.expandedProfileId = newId;
       Fapmen.store.save();
@@ -398,31 +477,36 @@
       const accentHex = document.getElementById("new-cnt-color").value || "#ff2e93";
 
       const newId = `cnt-${Date.now()}`;
-      state.contacts.push({
-        id: newId,
-        linkedAccountId,
-        name,
-        handle,
-        status: "active",
-        statusLabel: "в диалоге",
-        warmupStatus,
-        role,
-        secondaryTag: "Чат",
-        visibilityBadge: "АКТИВНЫЙ ЧАТ",
-        theme: "Vice City Neon",
-        priority: "по умолчанию",
-        aboutShort: "",
-        aboutFull: "",
-        accentHex,
-        modules: {
-          "Уведомления": true,
-          "Авто-ответ": false,
-          "Закрепить": false,
-          "История": true,
-          "Тег сделки": false
-        },
-        customSettings: Fapmen.store.createCustomSettings(accentHex, `crm/contacts/${handle}`)
-      });
+      state.contacts.push(
+        Fapmen.store.enrichContact(
+          {
+            id: newId,
+            linkedAccountId,
+            name,
+            handle,
+            status: "active",
+            statusLabel: "в диалоге",
+            warmupStatus,
+            role,
+            secondaryTag: "Чат",
+            visibilityBadge: "АКТИВНЫЙ ЧАТ",
+            theme: "Vice City Neon",
+            priority: "по умолчанию",
+            aboutShort: "",
+            aboutFull: "",
+            accentHex,
+            modules: {
+              "Уведомления": true,
+              "Авто-ответ": false,
+              "Закрепить": false,
+              "История": true,
+              "Тег сделки": false
+            },
+            customSettings: Fapmen.store.createCustomSettings(accentHex, `crm/contacts/${handle}`)
+          },
+          state.contacts.length
+        )
+      );
 
       state.expandedContactId = newId;
       Fapmen.store.save();
@@ -432,51 +516,82 @@
       showToast(`Собеседник «${name}» добавлен и привязан`);
     });
 
+    // Whisper button inside Add Media modal
+    document.getElementById("new-media-whisper-btn").addEventListener("click", () => {
+      const file = document.getElementById("new-media-file").files?.[0] || pendingUploadedFile;
+      const type = document.getElementById("new-media-type").value;
+      const title = document.getElementById("new-media-title").value.trim();
+      const res = Fapmen.pulse.simulateWhisperTranscribe(file?.name || title, type);
+      document.getElementById("new-media-transcript").value = res.transcript;
+      if (!document.getElementById("new-media-trigger").value.trim()) {
+        document.getElementById("new-media-trigger").value = res.trigger;
+      }
+      showToast("Whisper заполнил расшифровку и триггер");
+    });
+
     // Detect file selection in Add Media modal
     document.getElementById("new-media-file").addEventListener("change", (e) => {
       applyMediaFileToForm(e.target.files?.[0]);
     });
 
-    // Add Voice / Video Circle to Media Library
+    // Add Voice / Video Circle to Media Library (uploaded file or in-app recording)
     document.getElementById("form-add-media").addEventListener("submit", (e) => {
       e.preventDefault();
       const fileInput = document.getElementById("new-media-file");
       const file = fileInput.files?.[0] || pendingUploadedFile;
       const type = document.getElementById("new-media-type").value;
+      const recorded = Fapmen.mediaRecorder?.getRecordedPayload(type) || null;
       const categoryId = document.getElementById("new-media-category").value;
       const title = document.getElementById("new-media-title").value.trim() || "Новый файл";
       const aiTrigger = document.getElementById("new-media-trigger").value.trim() || "Подходит по контексту диалога";
       const transcript = document.getElementById("new-media-transcript").value.trim();
 
       const newId = `med-${Date.now()}`;
+      const sourceBlob = recorded ? recorded.blob : file;
       const newItem = {
         id: newId,
         categoryId,
         type,
         title,
-        fileName: file ? file.name : type === "voice" ? "voice_note.ogg" : "video_circle.mp4",
-        duration: "0:10",
+        fileName: recorded
+          ? recorded.fileName
+          : file
+            ? file.name
+            : type === "voice"
+              ? "voice_note.ogg"
+              : "video_circle.mp4",
+        duration: recorded ? recorded.duration : "0:10",
         aiTrigger,
         transcript,
         aiEnabled: true
       };
 
-      state.mediaItems.push(newItem);
-      if (file) {
-        const blobUrl = URL.createObjectURL(file);
+      state.mediaItems.push(
+        Fapmen.store.enrichMediaItem(
+          {
+            ...newItem,
+            whisperAutoFilled: true
+          },
+          state.mediaItems.length
+        )
+      );
+      if (sourceBlob) {
+        const blobUrl = URL.createObjectURL(sourceBlob);
         Fapmen.store.mediaBlobs.set(newId, blobUrl);
-        const probe = document.createElement(type === "voice" ? "audio" : "video");
-        probe.preload = "metadata";
-        probe.src = blobUrl;
-        probe.onloadedmetadata = () => {
-          if (Number.isFinite(probe.duration) && probe.duration > 0) {
-            const mins = Math.floor(probe.duration / 60);
-            const secs = Math.round(probe.duration % 60).toString().padStart(2, "0");
-            newItem.duration = `${mins}:${secs}`;
-            Fapmen.store.save();
-            if (state.activeTab === "media") renderWorkspace();
-          }
-        };
+        if (!recorded) {
+          const probe = document.createElement(type === "voice" ? "audio" : "video");
+          probe.preload = "metadata";
+          probe.src = blobUrl;
+          probe.onloadedmetadata = () => {
+            if (Number.isFinite(probe.duration) && probe.duration > 0) {
+              const mins = Math.floor(probe.duration / 60);
+              const secs = Math.round(probe.duration % 60).toString().padStart(2, "0");
+              newItem.duration = `${mins}:${secs}`;
+              Fapmen.store.save();
+              if (state.activeTab === "media") renderWorkspace();
+            }
+          };
+        }
       }
 
       pendingUploadedFile = null;

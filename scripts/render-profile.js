@@ -2,12 +2,9 @@
   const Fapmen = (global.Fapmen = global.Fapmen || {});
 
   function renderProfileTab(container, state, callbacks) {
-    const filter = state.messengerFilter;
-    const filteredAccounts =
-      filter === "all" ? state.accounts : state.accounts.filter((acc) => acc.platform === filter);
-
-    const filterLabel =
-      filter === "all" ? "Все мессенджеры" : Fapmen.store.getPlatformInfo(filter).name;
+    const plat = Fapmen.store.getPlatformInfo(state.messengerFilter);
+    const visibleAccounts = Fapmen.store.getVisibleAccounts();
+    const filteredAccounts = visibleAccounts.filter((acc) => acc.platform === plat.id);
 
     const options = {
       isContact: false,
@@ -34,15 +31,10 @@
         <div>
           <h1 class="page-title">Профиль</h1>
           <p class="page-subtitle">
-            Аккаунты пользователя: ${filteredAccounts.length} · Фильтр: ${Fapmen.store.escapeHtml(filterLabel)}
+            Площадка: ${Fapmen.store.escapeHtml(plat.name)} · Аккаунтов: ${filteredAccounts.length}
           </p>
         </div>
         <div class="page-actions">
-          ${
-            filter !== "all"
-              ? `<button class="btn btn-outline" id="profile-clear-filter-btn">Показать все</button>`
-              : ""
-          }
           <button class="btn btn-primary" id="profile-add-account-btn">
             ${Fapmen.icons.plus}
             <span>Добавить аккаунт</span>
@@ -62,7 +54,7 @@
 
           <button class="bio-add-placeholder" type="button" id="profile-placeholder-add">
             ${Fapmen.icons.plus}
-            <span>Добавить аккаунт</span>
+            <span>Добавить аккаунт (${Fapmen.store.escapeHtml(plat.name)})</span>
           </button>
         </div>
       </section>
@@ -77,16 +69,6 @@
     container.querySelector("#profile-placeholder-add").addEventListener("click", () => {
       callbacks.openAddAccountModal();
     });
-
-    const clearBtn = container.querySelector("#profile-clear-filter-btn");
-    if (clearBtn) {
-      clearBtn.addEventListener("click", () => {
-        state.messengerFilter = "all";
-        Fapmen.store.save();
-        callbacks.onHeaderSync();
-        callbacks.rerender();
-      });
-    }
   }
 
   Fapmen.renderProfile = { renderProfileTab };
