@@ -219,7 +219,8 @@ interface UiState {
   expandedTeamWorkerId: string | null;
   expandedTrafficWorkerId: string | null;
   trafficViewMode: 'workers' | 'ai_stability';
-  adminWorkerSubtab: 'all' | 'accounts' | 'chats' | 'ai' | 'media' | 'posts';
+  adminWorkerSubtab: 'all' | 'accounts' | 'chats' | 'ai' | 'media' | 'posts' | 'workers';
+  rosterShowRegularWorkers: boolean;
   teamWorkerFormOpen: boolean;
   postFormOpen: boolean;
   techSubSection: 'overview' | 'infra' | 'ai' | 'audit';
@@ -333,6 +334,7 @@ const ui: UiState = {
   expandedTrafficWorkerId: null,
   trafficViewMode: 'workers',
   adminWorkerSubtab: 'all',
+  rosterShowRegularWorkers: false,
   teamWorkerFormOpen: false,
   postFormOpen: false,
   techSubSection: 'overview',
@@ -360,6 +362,7 @@ function navigateToTab(nextTab: AppTab, renderAfter = true): void {
     ui.tabHistoryIndex = ui.tabHistory.length - 1;
   }
   ui.activeTab = nextTab;
+  ui.rosterShowRegularWorkers = false;
   ui.quickSearchOpen = false;
   if (renderAfter) {
     renderApp(syncClient.getState());
@@ -3509,8 +3512,14 @@ function renderTechAdminTab(snapshot: ClientSnapshotState): string {
 
 function renderTeamRosterTab(
   snapshot: ClientSnapshotState,
-  rosterKind: 'worker_gl' | 'girl' | 'worker' = 'worker'
+  rosterKind: 'worker_gl' | 'girl' | 'worker' = 'worker',
+  options?: { embeddedRegularIn?: 'worker_gl' | 'girl' }
 ): string {
+  if ((rosterKind === 'worker_gl' || rosterKind === 'girl') && ui.rosterShowRegularWorkers) {
+    return renderTeamRosterTab(snapshot, 'worker', { embeddedRegularIn: rosterKind });
+  }
+
+  const embeddedParent = options?.embeddedRegularIn;
   const seatList =
     rosterKind === 'worker_gl'
       ? snapshot.workerGlSeats
@@ -3587,6 +3596,25 @@ function renderTeamRosterTab(
     </div>
 
     ${renderDistributionBanner(snapshot, snapshot.accounts.length)}
+
+    ${
+      rosterKind === 'worker_gl' || rosterKind === 'girl' || embeddedParent
+        ? (() => {
+            const parentKind = embeddedParent ?? (rosterKind as 'worker_gl' | 'girl');
+            const parentLabel = parentKind === 'worker_gl' ? `Воркеры гл (${snapshot.workerGlSeats.length})` : `Девушки (${snapshot.girlSeats.length})`;
+            const parentRgb = parentKind === 'worker_gl' ? '110, 168, 214' : '201, 100, 122';
+            const showingRegular = Boolean(embeddedParent);
+            return `
+              <div style="margin-bottom:14px;">
+                <div class="segmented-group">
+                  <button type="button" class="segmented-btn ${!showingRegular ? 'is-active' : ''}" data-roster-regular-tab="0" style="--card-rgb: ${parentRgb};">${escapeHtml(parentLabel)}</button>
+                  <button type="button" class="segmented-btn ${showingRegular ? 'is-active' : ''}" data-roster-regular-tab="1" style="--card-rgb: 217, 167, 90;">Обычные воркеры (${snapshot.teamWorkers.length})</button>
+                </div>
+              </div>
+            `;
+          })()
+        : ''
+    }
 
     ${
       rosterKind === 'worker' && caps.canModeratePosts && pendingModeration.length > 0
@@ -3722,6 +3750,7 @@ function renderTeamRosterTab(
                 const showChat = !isRegularWorkersTab && (sub === 'all' || sub === 'chats');
                 const showAi = !isRegularWorkersTab && (sub === 'all' || sub === 'ai');
                 const showMedia = !isRegularWorkersTab && (sub === 'all' || sub === 'media');
+                const showWorkers = !isRegularWorkersTab && (sub === 'all' || sub === 'workers');
 
                 return `
                   <article class="bio-card-expanded" style="--card-rgb: ${meta.cardRgb};">
@@ -3752,6 +3781,7 @@ function renderTeamRosterTab(
                           <button type="button" class="segmented-btn ${sub === 'chats' ? 'is-active' : ''}" data-admin-subtab="chats" style="--card-rgb: 83, 184, 150;">Общение (${wContacts.length})</button>
                           <button type="button" class="segmented-btn ${sub === 'ai' ? 'is-active' : ''}" data-admin-subtab="ai" style="--card-rgb: 148, 163, 184;">Нейросеть</button>
                           <button type="button" class="segmented-btn ${sub === 'media' ? 'is-active' : ''}" data-admin-subtab="media" style="--card-rgb: 201, 100, 122;">База (${snapshot.mediaItems.length})</button>
+                          <button type="button" class="segmented-btn ${sub === 'workers' ? 'is-active' : ''}" data-admin-subtab="workers" style="--card-rgb: 217, 167, 90;">Обычные воркеры (${snapshot.teamWorkers.length})</button>
                         `
                         }
                       </div>
@@ -3946,6 +3976,62 @@ function renderTeamRosterTab(
                         </button>
                       </div>
                       ${renderMediaTab(snapshot, wAccounts, { embedded: true })}
+                    `
+                        : ''
+                    }
+
+                    ${
+                      showWorkers
+                        ? `
+                      <div class="section-divider" style="margin-top:18px;">
+                        <span class="section-divider-label">
+                          <span>5. Обычные воркеры (аккаунты и посты)</span>
+                          <span class="section-divider-count">${snapshot.teamWorkers.length}</span>
+                        </span>
+                        <span class="section-divider-line"></span>
+                      </div>
+                      <div class="cards-grid-3" style="margin-top:10px;">
+                        ${snapshot.teamWorkers
+                          .map((rw) => {
+                            const rwAccIds = new Set(rw.assignedAccountIds);
+                            const rwAccs = snapshot.accounts.filter((a) => rwAccIds.has(a.id));
+                            const rwPosts = snapshot.postCampaigns.filter((p) => rwAccIds.has(p.accountId));
+                            const rwOnline = rw.status === 'online';
+                            return `
+                              <article class="bio-card" style="--card-rgb: 217, 167, 90;">
+                                <div class="bio-card-top">
+                                  <div class="bio-card-head-row">
+                                    <span class="status-pill ${rwOnline ? 'is-active' : 'is-busy'}">
+                                      <span class="dot"></span>
+                                      <span>${rwOnline ? 'На линии' : 'Занят'}</span>
+                                    </span>
+                                    <span class="bio-tag-secondary">${rwAccs.length} акк. · ${rwPosts.length} постов</span>
+                                  </div>
+                                  <div class="bio-card-identity">
+                                    <div class="bio-avatar">${escapeHtml(rw.name.slice(0, 2).toUpperCase())}</div>
+                                    <div class="bio-card-names">
+                                      <div class="bio-card-name">${escapeHtml(rw.name)}</div>
+                                      <div class="bio-card-handle">${escapeHtml(rw.roleLabel)}</div>
+                                    </div>
+                                  </div>
+                                  <p class="bio-card-desc">${escapeHtml(rw.notes || 'Подключение аккаунтов и публикации.')}</p>
+                                </div>
+                                <div class="bio-card-bottom">
+                                  <div class="bio-card-actions-row">
+                                    <button class="bio-card-action-btn" type="button" data-tech-jump-worker="${rw.id}">
+                                      ${ICONS.expand}
+                                      <span>Открыть воркера</span>
+                                    </button>
+                                    <button class="icon-square-btn" type="button" data-impersonate-worker="${rw.id}" data-impersonate-role="operator" title="Войти как обычный воркер">
+                                      ${ICONS.external}
+                                    </button>
+                                  </div>
+                                </div>
+                              </article>
+                            `;
+                          })
+                          .join('')}
+                      </div>
                     `
                         : ''
                     }
@@ -4547,10 +4633,14 @@ function renderSidebarNavGroups(
           ${items
             .map((tab) => {
               const badge = renderTabBadge(tab.id, snapshot, accountsCount, contactsCount, postsCount);
+              const navLabel =
+                tab.id === 'admin-workers' && (role === 'worker_gl' || role === 'girl')
+                  ? 'Обычные воркеры'
+                  : tab.label;
               return `
                 <button class="nav-item ${ui.activeTab === tab.id ? 'is-active' : ''}" type="button" data-tab="${tab.id}">
                   <span class="nav-item-icon">${ICONS[tab.id]}</span>
-                  <span class="nav-item-label">${escapeHtml(tab.label)}</span>
+                  <span class="nav-item-label">${escapeHtml(navLabel)}</span>
                   <span class="nav-item-meta">${badge}</span>
                 </button>
               `;
@@ -4951,6 +5041,15 @@ function bindEvents(): void {
     });
   });
 
+  document.querySelectorAll<HTMLElement>('[data-roster-regular-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ui.rosterShowRegularWorkers = btn.dataset.rosterRegularTab === '1';
+      ui.expandedTeamWorkerId = null;
+      ui.teamWorkerFormOpen = false;
+      renderApp(syncClient.getState());
+    });
+  });
+
   document.getElementById('hdr-brand-menu-btn')?.addEventListener('click', () => {
     ui.roleMenuOpen = !ui.roleMenuOpen;
     ui.quickSearchOpen = false;
@@ -5106,6 +5205,7 @@ function bindEvents(): void {
           : state.teamWorkers[0];
     ui.roleMenuOpen = false;
     ui.expandedTeamWorkerId = null;
+    ui.rosterShowRegularWorkers = false;
     const nextTab: AppTab =
       next === 'tech_admin'
         ? 'tech-panel'
