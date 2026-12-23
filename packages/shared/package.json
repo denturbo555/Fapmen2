@@ -1,0 +1,21 @@
+{
+  "name": "@fapmen/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./models": "./src/models.ts",
+    "./events": "./src/events.ts",
+    "./tools": "./src/tools.ts",
+    "./validation": "./src/validation.ts"
+  },
+  "types": "./src/index.ts",
+  "scripts": {
+    "build": "node -e \"import('./src/index.ts').then(() => console.log('@fapmen/shared verified'))\"",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}
