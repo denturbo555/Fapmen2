@@ -388,17 +388,17 @@
 
   .messenger-app-card {
     width: 100%;
-    padding: 8px 10px;
-    gap: 9px;
-    min-height: 48px;
+    height: 38px;
+    min-height: 38px;
+    padding: 0 10px;
+    gap: 8px;
+    justify-content: flex-start;
   }
 
   .messenger-app-name {
     font-size: 12px;
-  }
-
-  .messenger-app-meta {
-    font-size: 10px;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   /* Compact Horizontal Sync Chips on Mobile */
