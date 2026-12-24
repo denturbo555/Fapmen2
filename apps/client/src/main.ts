@@ -183,7 +183,9 @@ interface UiState {
   wizardBusy: boolean;
   wizardError: string | null;
   contactFormOpen: boolean;
+  inboundSimOpen: boolean;
   mediaFormOpen: boolean;
+  mediaSimResult: { warmupStatus: WarmupStatus; reason: string; mediaTitle: string | null } | null;
   recordedPreviewUrl: string | null;
   recordedDataUrl: string | null;
   recordedMimeType: string | null;
@@ -295,7 +297,9 @@ const ui: UiState = {
   wizardBusy: false,
   wizardError: null,
   contactFormOpen: false,
+  inboundSimOpen: false,
   mediaFormOpen: false,
+  mediaSimResult: null,
   recordedPreviewUrl: null,
   recordedDataUrl: null,
   recordedMimeType: null,
@@ -405,6 +409,19 @@ function showToast(message: string): void {
   setTimeout(() => {
     el.remove();
   }, 3400);
+}
+
+function getTransportBadge(state: ClientSnapshotState): { text: string; dotClass: string } {
+  switch (state.mode) {
+    case 'live':
+      return { text: state.wsConnected ? 'Live WS' : 'Live REST', dotClass: 'is-online' };
+    case 'connecting':
+      return { text: 'Подключение...', dotClass: '' };
+    case 'reconnecting':
+      return { text: `Реконнект #${state.reconnectAttempt}`, dotClass: '' };
+    case 'demo_offline':
+      return { text: 'Демо (Офлайн)', dotClass: '' };
+  }
 }
 
 function renderWizardPanel(snapshot: ClientSnapshotState): string {
@@ -797,13 +814,43 @@ function renderWizardPanel(snapshot: ClientSnapshotState): string {
   `;
 }
 
-function renderDistributionBanner(snapshot: ClientSnapshotState, _scopedAccountsCount: number): string {
-  if (!snapshot.roleSettings.techAdmin.automationPaused) {
-    return '';
-  }
+function renderDistributionBanner(snapshot: ClientSnapshotState, scopedAccountsCount: number): string {
+  const transport = getTransportBadge(snapshot);
+  const role = snapshot.session.role;
+  const roleAccessLabel =
+    role === 'tech_admin'
+      ? `Техадмин (полный контроль · ${snapshot.accounts.length} акк.)`
+      : role === 'owner'
+        ? `Админ (${snapshot.accounts.length} акк.)`
+        : role === 'worker_gl'
+          ? `Воркер гл · автоматизация (${scopedAccountsCount} акк.)`
+          : role === 'girl'
+            ? `Девушки (${scopedAccountsCount} акк.)`
+            : `Воркер · аккаунты и посты (${scopedAccountsCount} акк.)`;
   return `
     <div class="sync-status-banner">
-      <span class="status-pill is-bad"><span class="dot"></span><span>СТОП-КРАН: автоматизация и постинг на паузе</span></span>
+      <div class="sync-metrics-row">
+        <span class="topbar-pill">
+          <span class="status-dot ${transport.dotClass}"></span>
+          <span>${escapeHtml(transport.text)}</span>
+        </span>
+        <span class="sync-metric-chip">
+          ОС: <strong>${escapeHtml(platformCtx.platform.toUpperCase())}</strong>${platformCtx.isTauri ? ' · Tauri v2' : ' · Web'}
+        </span>
+        <span class="sync-metric-chip">
+          Доступ: <strong>${escapeHtml(roleAccessLabel)}</strong>
+        </span>
+        ${
+          snapshot.roleSettings.techAdmin.automationPaused
+            ? `<span class="status-pill is-bad"><span class="dot"></span><span>СТОП-КРАН: автоматизация на паузе</span></span>`
+            : ''
+        }
+      </div>
+      <div class="sync-metrics-row">
+        <span class="sync-metric-chip">Дедупликация: <strong>${snapshot.distribution.deduplicatedEvents}</strong></span>
+        <span class="sync-metric-chip">Склейка ID: <strong>${snapshot.distribution.stitchedIdentities}</strong></span>
+        <span class="sync-metric-chip">Анти-повтор ГС: <strong>${snapshot.distribution.antiRepeatRotations}</strong></span>
+      </div>
     </div>
   `;
 }
@@ -1212,9 +1259,14 @@ function renderProfileTab(snapshot: ClientSnapshotState, accounts: Account[]): s
     <div class="page-header">
       <div>
         <h1 class="page-title">Профиль</h1>
-        <p class="page-subtitle">Подключённые аккаунты (${filtered.length})</p>
+        <p class="page-subtitle">Ваши подключённые мессенджеры и соцсети (${filtered.length}) · Вход в пару кликов</p>
       </div>
       <div class="page-actions">
+        <button class="btn official-login-btn" type="button" id="quick-official-login-btn">
+          ${PLATFORM_ICONS[ui.platformFilter]}
+          <span>Войти через ${escapeHtml(PLATFORMS[ui.platformFilter].name)}</span>
+          ${ICONS.external}
+        </button>
         <button class="btn btn-primary" type="button" id="open-new-wizard-btn">
           ${ICONS.plus}
           <span>Подключить аккаунт</span>
@@ -1252,6 +1304,10 @@ function renderChatControlsAndCards(
       ? byPlatform
       : byPlatform.filter((c) => c.warmupStatus === ui.chatWarmupFilter);
 
+  const connectables = accounts.filter(
+    (a) => a.connectionState === 'connected' || a.connectionState === 'rate_limited'
+  );
+
   return `
     ${
       ui.contactFormOpen
@@ -1286,6 +1342,40 @@ function renderChatControlsAndCards(
           </div>
           <div>
             <button class="btn btn-primary btn-sm" type="submit">Создать карточку контакта</button>
+          </div>
+        </form>
+      </div>
+    `
+        : ''
+    }
+
+    ${
+      ui.inboundSimOpen
+        ? `
+      <div class="connection-wizard-panel" style="margin-bottom:16px; --card-rgb: 201, 100, 122;">
+        <div class="wizard-header-row">
+          <strong style="font-size:14px; color:#fff;">Симуляция входящего события (Дедупликация + ИИ-прогрев + Ротация ГС)</strong>
+          <button class="icon-square-btn" type="button" id="close-inbound-sim-btn" aria-label="Закрыть">✕</button>
+        </div>
+        <form id="inbound-sim-form" style="display:flex; flex-direction:column; gap:10px;">
+          <div class="wizard-grid-2">
+            <div>
+              <label class="field-label" for="sim-account">Аккаунт получатель</label>
+              <select class="widget-input" id="sim-account" required>
+                ${(connectables.length > 0 ? connectables : accounts).map((a) => `<option value="${a.id}">${escapeHtml(a.name)} (${escapeHtml(PLATFORMS[a.platform].name)})</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="sim-handle">Handle отправителя</label>
+              <input class="widget-input" id="sim-handle" required value="@chris.wave" />
+            </div>
+          </div>
+          <div>
+            <label class="field-label" for="sim-text">Текст входящего сообщения</label>
+            <input class="widget-input" id="sim-text" required value="Привет, как дела? Сколько стоит VIP-доступ?" />
+          </div>
+          <div>
+            <button class="btn btn-cyan btn-sm" type="submit">Отправить в DataDistributionEngine</button>
           </div>
         </form>
       </div>
@@ -1350,7 +1440,7 @@ function renderChatTab(snapshot: ClientSnapshotState, accounts: Account[], conta
     <div class="page-header">
       <div>
         <h1 class="page-title">Общение</h1>
-        <p class="page-subtitle">Диалоги и статусы прогрева (${filtered.length})</p>
+        <p class="page-subtitle">Ролевая выборка диалогов, воронка прогрева и deep-link переходы (${filtered.length})</p>
       </div>
       <div class="page-actions">
         ${
@@ -1362,6 +1452,7 @@ function renderChatTab(snapshot: ClientSnapshotState, accounts: Account[], conta
         `
             : ''
         }
+        <button class="btn btn-outline btn-sm" type="button" id="toggle-inbound-sim-btn">Тест входящего (ИИ)</button>
         <button class="btn btn-primary btn-sm" type="button" id="toggle-add-contact-btn">
           ${ICONS.plus}
           <span>Добавить контакт</span>
@@ -1394,12 +1485,12 @@ function renderTrafficTab(snapshot: ClientSnapshotState, accounts: Account[], co
     return `
       <div class="page-header">
         <div>
-          <h1 class="page-title">${viewMode === 'ai_stability' ? 'Стабильность нейросетей и промпты' : 'Трафик'}</h1>
+          <h1 class="page-title">${viewMode === 'ai_stability' ? 'Стабильность нейросетей и промпты воркеров' : 'Трафик по всем воркерам'}</h1>
           <p class="page-subtitle">
             ${
               viewMode === 'ai_stability'
-                ? 'Uptime моделей и привязанные промпты воркеров'
-                : 'Статистика и показатели команды'
+                ? 'Uptime, задержки и проверка того, какие промпты характера и стиля общения привязаны к каждому воркеру'
+                : 'Слева — общая сводка и средние показатели команды · Справа — полосы воркеров с раскрытием полной статистики'
             }
           </p>
         </div>
@@ -1787,7 +1878,7 @@ function renderTrafficTab(snapshot: ClientSnapshotState, accounts: Account[], co
     <div class="page-header">
       <div>
         <h1 class="page-title">Трафик</h1>
-        <p class="page-subtitle">Сводка активности по площадкам</p>
+        <p class="page-subtitle">Синхронизированная аналитика дистрибуции и переливов по ролям</p>
       </div>
       <div class="page-actions">
         <div class="segmented-group">
@@ -1830,6 +1921,7 @@ function renderTrafficTab(snapshot: ClientSnapshotState, accounts: Account[], co
       <section class="traffic-panel">
         <div class="traffic-panel-head">
           <h2 class="traffic-panel-title">Пульс по часам (${escapeHtml(tr.period)})</h2>
+          <span class="badge-pill-green">${snapshot.mode === 'live' ? 'live sync' : 'offline demo'}</span>
         </div>
         <div class="hourly-chart">
           ${tr.hourly
@@ -1848,6 +1940,7 @@ function renderTrafficTab(snapshot: ClientSnapshotState, accounts: Account[], co
       <section class="traffic-panel">
         <div class="traffic-panel-head">
           <h2 class="traffic-panel-title">Трафик по площадкам</h2>
+          <span class="badge-pill-accent" style="--card-rgb: 148, 163, 184;">9 площадок</span>
         </div>
         <div class="platform-share-list">
           ${tr.byPlatform
@@ -1925,7 +2018,7 @@ function renderMediaTab(
       <div class="page-header">
         <div>
           <h1 class="page-title">База</h1>
-          <p class="page-subtitle">Запись ГС и кружков, локальная библиотека (${snapshot.mediaItems.length})</p>
+          <p class="page-subtitle">Студия записи ГС и кружков с микрофона/камеры прямо в приложении, хранение локально и анти-повтор (${snapshot.mediaItems.length})</p>
         </div>
         <div class="page-actions">
           <button class="btn btn-primary btn-sm" type="button" id="toggle-add-media-btn">
@@ -2171,6 +2264,31 @@ function renderMediaTab(
     `
         : ''
     }
+
+    <div class="traffic-panel" style="margin-bottom:16px;">
+      <div class="traffic-panel-head">
+        <h2 class="traffic-panel-title">Тестовый симулятор ИИ (прогрев + выбор медиа)</h2>
+      </div>
+      <form id="media-sim-form" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <input class="widget-input" id="media-sim-input" placeholder="Напишите фразу от лица собеседника (напр.: Как дела?)" style="flex:1; min-width:220px;" value="Привет, как дела?" />
+        <select class="widget-input" id="media-sim-contact" style="max-width:220px;">
+          <option value="">Без привязки к истории контакта</option>
+          ${snapshot.contacts.map((c) => `<option value="${c.id}">${escapeHtml(c.displayName)} (отпр: ${c.sentMediaHistory.length})</option>`).join('')}
+        </select>
+        <button class="btn btn-cyan btn-sm" type="submit">Проверить подбор ИИ</button>
+      </form>
+      ${
+        ui.mediaSimResult
+          ? `
+        <div style="margin-top:10px; font-size:12.5px; color:var(--text-secondary);">
+          Статус: <strong style="color:var(--accent-gold);">${escapeHtml(WARMUP_META[ui.mediaSimResult.warmupStatus].label)}</strong> ·
+          Выбран файл: <strong style="color:#fff;">${escapeHtml(ui.mediaSimResult.mediaTitle || 'Подходящих не осталось (anti-repeat)')}</strong> ·
+          ${escapeHtml(ui.mediaSimResult.reason)}
+        </div>
+      `
+          : ''
+      }
+    </div>
 
     <div class="media-categories-list">
       ${snapshot.mediaCategories
@@ -2434,7 +2552,7 @@ function renderPostsTab(
     <div class="page-header">
       <div>
         <h1 class="page-title">Посты и реклама</h1>
-        <p class="page-subtitle">Публикация постов и рекламы (${visible.length})</p>
+        <p class="page-subtitle">Публикация постов и рекламных кампаний через подключённые аккаунты (${visible.length})</p>
       </div>
       <div class="page-actions">
         <button class="btn btn-primary btn-sm" type="button" id="toggle-add-post-btn">
@@ -2466,7 +2584,7 @@ function renderSettingsTab(snapshot: ClientSnapshotState): string {
       <div class="page-header">
         <div>
           <h1 class="page-title">Настройки · ${escapeHtml(ROLE_LABELS[role])}</h1>
-          <p class="page-subtitle">Роли, права и параметры системы</p>
+          <p class="page-subtitle">Права 5 ролей (Техадмин → Админ → Воркер гл / Девушки → Воркер) и параметры вашей роли</p>
         </div>
         <div class="page-actions">
           <button class="btn btn-danger-ghost" type="button" id="settings-reset-btn">Сбросить демо-данные</button>
@@ -2732,6 +2850,7 @@ function renderSettingsTab(snapshot: ClientSnapshotState): string {
           </div>
           <div class="account-footer">
             <button class="btn btn-cyan btn-sm" type="button" id="cfg-save-sync-btn">Сохранить и переподключить</button>
+            <button class="btn btn-outline btn-sm" type="button" id="cfg-test-notify-btn">Тест уведомления</button>
           </div>
         `
         }
@@ -2810,8 +2929,8 @@ function renderTechAdminTab(snapshot: ClientSnapshotState): string {
   return `
     <div class="page-header">
       <div>
-        <h1 class="page-title">Панель Техадмина</h1>
-        <p class="page-subtitle">Управление командой, прокси, ИИ и аудитом</p>
+        <h1 class="page-title">Панель Техадмина · Главный контроль</h1>
+        <p class="page-subtitle">Команда, ключи ролей, пул прокси, стоп-кран, песочница ИИ, аудит-лог и JSON-бэкап</p>
       </div>
       <div class="page-actions">
         <button class="btn ${killPaused ? 'btn-cyan' : 'btn-danger-ghost'} btn-sm" type="button" id="tech-killswitch-btn">
@@ -3105,6 +3224,7 @@ function renderTechAdminTab(snapshot: ClientSnapshotState): string {
       <div class="kpi-card" style="--kpi-rgb: 83, 184, 150;">
         <span class="kpi-label">Админов</span>
         <span class="kpi-value">${adminViews.length}</span>
+        <span class="kpi-trend">Смены и аудит решений</span>
       </div>
       <div class="kpi-card" style="--kpi-rgb: 217, 167, 90;">
         <span class="kpi-label">Воркеров в работе</span>
@@ -3410,8 +3530,9 @@ function renderTeamRosterTab(
   const meta =
     rosterKind === 'worker_gl'
       ? {
-          title: 'Воркер гл',
-          subtitle: 'Профили, общение, нейросеть, база и воркеры',
+          title: 'Воркер гл · Воркеры с автоматизацией',
+          subtitle:
+            'Управление воркерами с автоматизацией (профиль, общение, нейросеть, база и доступ к вкладке Воркер)',
           addBtn: 'Добавить воркера гл',
           formTitle: 'Новый воркер гл (с автоматизацией)',
           roleDefault: 'Воркер гл · Автоматизация и диалоги',
@@ -3423,7 +3544,8 @@ function renderTeamRosterTab(
       : rosterKind === 'girl'
         ? {
             title: 'Девушки',
-            subtitle: 'Профили, чаты, нейросеть, база и воркеры',
+            subtitle:
+              'Карточки девушек (моделей): профили, чаты, нейросеть, база и контроль воркеров',
             addBtn: 'Добавить девушку',
             formTitle: 'Новая карточка девушки',
             roleDefault: 'Девушка · Профиль, чаты и База',
@@ -3433,8 +3555,9 @@ function renderTeamRosterTab(
             impersonateBtn: 'Войти как эта девушка',
           }
         : {
-            title: 'Воркеры',
-            subtitle: 'Подключение аккаунтов, посты и реклама',
+            title: 'Воркеры · Аккаунты, посты и реклама',
+            subtitle:
+              'Обычные воркеры занимаются подключением аккаунтов и выставлением постов или рекламы',
             addBtn: 'Добавить воркера',
             formTitle: 'Новый воркер (аккаунты и посты)',
             roleDefault: 'Воркер · Аккаунты и посты',
@@ -3709,6 +3832,11 @@ function renderTeamRosterTab(
                           </div>
                         </div>
                         <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                          <button class="btn official-login-btn btn-sm" type="button" id="quick-official-login-btn">
+                            ${PLATFORM_ICONS[ui.platformFilter]}
+                            <span>Войти через ${escapeHtml(PLATFORMS[ui.platformFilter].name)}</span>
+                            ${ICONS.external}
+                          </button>
                           <button class="btn btn-primary btn-sm" type="button" id="open-new-wizard-btn">
                             ${ICONS.plus}
                             <span>Подключить аккаунт</span>
@@ -3760,6 +3888,7 @@ function renderTeamRosterTab(
                       </div>
                       <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
                         <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                          <button class="btn btn-outline btn-sm" type="button" id="toggle-inbound-sim-btn">Тест входящего (ИИ)</button>
                           <button class="btn btn-primary btn-sm" type="button" id="toggle-add-contact-btn">
                             ${ICONS.plus}
                             <span>Добавить контакт</span>
@@ -3782,7 +3911,7 @@ function renderTeamRosterTab(
                         ? `
                       <div class="section-divider">
                         <span class="section-divider-label">
-                          <span>3. Нейросеть воркера</span>
+                          <span>3. Нейросеть воркера (${snapshot.session.role === 'tech_admin' ? 'полное управление промптами и API' : 'только просмотр — настройка у Техадмина'})</span>
                         </span>
                         <span class="section-divider-line"></span>
                       </div>
@@ -4145,8 +4274,8 @@ function renderAiChatTab(
         : `
       <div class="page-header">
         <div>
-          <h1 class="page-title">Нейросеть</h1>
-          <p class="page-subtitle">Автоотправка по чатам (${activeChatsCount}/${contacts.length} активно)</p>
+          <h1 class="page-title">Нейросеть · Распределение по чатам</h1>
+          <p class="page-subtitle">Общение полностью распределяется на все подключённые чаты (${activeChatsCount}/${contacts.length} активно) · Подключение через API</p>
         </div>
         <div class="page-actions">
           ${
@@ -4607,6 +4736,7 @@ function renderApp(snapshot: ClientSnapshotState): void {
   const visibleTabs = TAB_META.filter((t) => allowedTabs.includes(t.id));
 
   const { accounts, contacts, pulseEvents, aiWorkers, postCampaigns } = applyRolePartition(snapshot);
+  const transport = getTransportBadge(snapshot);
   const activeTabMeta = visibleTabs.find((t) => t.id === ui.activeTab) || visibleTabs[0];
   const activePlatLabel = PLATFORMS[ui.platformFilter].name;
 
@@ -4651,6 +4781,7 @@ function renderApp(snapshot: ClientSnapshotState): void {
   const settingsTab = visibleTabs.find((t) => t.id === 'settings') ?? null;
   const canGoBack = ui.tabHistoryIndex > 0;
   const canGoForward = ui.tabHistoryIndex < ui.tabHistory.length - 1;
+  const connShortLabel = snapshot.mode === 'live' ? 'Live' : 'Офлайн';
 
   root.innerHTML = `
     <header class="global-headerbar" id="global-headerbar" ${showCustomTitlebar ? 'data-tauri-drag-region' : ''}>
@@ -4742,6 +4873,11 @@ function renderApp(snapshot: ClientSnapshotState): void {
           <span style="color:#9ca3af;">${pulseEvents.length}</span>
         </button>
 
+        <div class="hdr-pill is-conn" id="hdr-conn-pill" title="${escapeHtml(transport.text)}">
+          <span class="status-dot ${transport.dotClass}"></span>
+          <span>${escapeHtml(connShortLabel)}</span>
+        </div>
+
         ${
           showCustomTitlebar
             ? `
@@ -4783,6 +4919,10 @@ function renderApp(snapshot: ClientSnapshotState): void {
           `
               : ''
           }
+          <button class="sidebar-reset-btn" id="sidebar-reset-btn" type="button">
+            <span class="nav-item-icon">${ICONS.reset}</span>
+            <span>Сбросить демо</span>
+          </button>
         </div>
       </aside>
 
@@ -4802,7 +4942,10 @@ function renderApp(snapshot: ClientSnapshotState): void {
                         data-platform-filter="${pid}"
                       >
                         <span class="messenger-app-logo">${PLATFORM_ICONS[pid]}</span>
-                        <span class="messenger-app-name">${escapeHtml(p.name)}</span>
+                        <span class="messenger-app-info">
+                          <span class="messenger-app-name">${escapeHtml(p.name)}</span>
+                          <span class="messenger-app-meta">${escapeHtml(p.categoryLabel)}</span>
+                        </span>
                       </button>
                     `;
                   }).join('')}
@@ -5754,6 +5897,19 @@ function bindEvents(): void {
   document.getElementById('open-new-wizard-btn')?.addEventListener('click', openNewWizard);
   document.getElementById('placeholder-new-wizard-btn')?.addEventListener('click', openNewWizard);
 
+  document.getElementById('quick-official-login-btn')?.addEventListener('click', async () => {
+    clearOAuthPolling();
+    ui.wizardOpen = true;
+    ui.wizardAccountId = null;
+    ui.wizardPlatform = ui.platformFilter;
+    ui.wizardHealthResult = null;
+    ui.wizardError = null;
+    await launchOfficialLogin({
+      platform: ui.platformFilter,
+      clientId: ui.wizardClientId.trim() || undefined,
+    });
+  });
+
   document.querySelectorAll<HTMLElement>('[data-open-wizard]').forEach((btn) => {
     btn.addEventListener('click', () => {
       clearOAuthPolling();
@@ -6329,10 +6485,20 @@ function bindEvents(): void {
 
   document.getElementById('toggle-add-contact-btn')?.addEventListener('click', () => {
     ui.contactFormOpen = !ui.contactFormOpen;
+    if (ui.contactFormOpen) ui.inboundSimOpen = false;
     renderApp(syncClient.getState());
   });
   document.getElementById('close-add-contact-btn')?.addEventListener('click', () => {
     ui.contactFormOpen = false;
+    renderApp(syncClient.getState());
+  });
+  document.getElementById('toggle-inbound-sim-btn')?.addEventListener('click', () => {
+    ui.inboundSimOpen = !ui.inboundSimOpen;
+    if (ui.inboundSimOpen) ui.contactFormOpen = false;
+    renderApp(syncClient.getState());
+  });
+  document.getElementById('close-inbound-sim-btn')?.addEventListener('click', () => {
+    ui.inboundSimOpen = false;
     renderApp(syncClient.getState());
   });
 
@@ -6348,6 +6514,19 @@ function bindEvents(): void {
       showToast(`Контакт ${displayName} добавлен`);
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Ошибка создания контакта');
+    }
+  });
+
+  document.getElementById('inbound-sim-form')?.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const accountId = (document.getElementById('sim-account') as HTMLSelectElement).value;
+    const senderHandle = (document.getElementById('sim-handle') as HTMLInputElement).value.trim();
+    const text = (document.getElementById('sim-text') as HTMLInputElement).value.trim();
+    try {
+      const res = await syncClient.simulateInboundEvent({ accountId, senderHandle, text });
+      showToast(`Роутер: ${res.actionTaken} · статус: ${WARMUP_META[res.warmupStatus].label}`);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Ошибка симуляции входящего');
     }
   });
 
@@ -6933,6 +7112,24 @@ function bindEvents(): void {
     });
   });
 
+  document.getElementById('media-sim-form')?.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const text = (document.getElementById('media-sim-input') as HTMLInputElement).value.trim();
+    const contactId = (document.getElementById('media-sim-contact') as HTMLSelectElement).value || undefined;
+    if (!text) return;
+    try {
+      const sim = await syncClient.simulateMediaMatch(text, contactId);
+      ui.mediaSimResult = {
+        warmupStatus: sim.warmupStatus,
+        reason: sim.reason,
+        mediaTitle: sim.media?.title ?? null,
+      };
+      renderApp(syncClient.getState());
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Ошибка симулятора ИИ');
+    }
+  });
+
   document.querySelectorAll<HTMLElement>('[data-deeplink-plat]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const plat = btn.dataset.deeplinkPlat as PlatformId;
@@ -7173,10 +7370,16 @@ function bindEvents(): void {
     showToast('Настройки синхронизации сохранены');
   });
 
+  document.getElementById('cfg-test-notify-btn')?.addEventListener('click', async () => {
+    await notifyNative('FAPMEN', 'Уведомления и native bridge работают корректно');
+    showToast('Тестовое уведомление отправлено');
+  });
+
   const handleReset = () => {
     syncClient.resetDemo();
     showToast('Демо-данные сброшены');
   };
+  document.getElementById('sidebar-reset-btn')?.addEventListener('click', handleReset);
   document.getElementById('settings-reset-btn')?.addEventListener('click', handleReset);
 
   // AI Chat & Workers tab listeners
