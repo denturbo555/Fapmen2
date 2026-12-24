@@ -1102,7 +1102,7 @@ function renderContactCard(cnt: Contact, accounts: Account[]): string {
       <div class="bio-card-bottom">
         ${
           linked || (cnt.aiBio?.preferences ?? []).length > 0
-            ? `<div class="bio-meta-line">${[linked ? escapeHtml(linked.name) : '', ...(cnt.aiBio?.preferences ?? []).slice(0, 2).map((pref) => escapeHtml(pref))].filter(Boolean).join(' · ')}</div>`
+            ? `<div class="bio-name-btn-row">${linked ? `<button type="button" class="bio-name-btn" data-jump-account-card="${linked.id}" title="Открыть аккаунт">${escapeHtml(linked.name)}</button>` : ''}${(cnt.aiBio?.preferences ?? []).length > 0 ? `<span class="bio-meta-line">${(cnt.aiBio?.preferences ?? []).slice(0, 2).map((pref) => escapeHtml(pref)).join(' · ')}</span>` : ''}</div>`
             : ''
         }
         <div class="bio-card-actions-row">
@@ -2442,8 +2442,9 @@ function renderPostsWorkspace(accounts: Account[], postCampaigns: PostCampaignIt
                         <span>${escapeHtml(statusLabel)}</span>
                       </span>
                     </div>
-                    <div class="bio-meta-line" style="margin-top:4px;">
-                      ${p.kind === 'ad' ? 'Реклама' : 'Пост'} · ${escapeHtml(modLabel)}${acc ? ` · ${escapeHtml(acc.name)}` : ''}${p.promoTag ? ` · ${escapeHtml(p.promoTag)}` : ''}
+                    <div class="bio-name-btn-row" style="margin-top:4px;">
+                      <span class="bio-meta-line">${p.kind === 'ad' ? 'Реклама' : 'Пост'} · ${escapeHtml(modLabel)}${p.promoTag ? ` · ${escapeHtml(p.promoTag)}` : ''}</span>
+                      ${acc ? `<button type="button" class="bio-name-btn" data-jump-account-card="${acc.id}" title="Открыть аккаунт">${escapeHtml(acc.name)}</button>` : ''}
                     </div>
                     <div class="bio-card-name" style="margin-top:4px;">${escapeHtml(p.title)}</div>
                     <p class="bio-card-desc">${escapeHtml(p.text)}</p>
@@ -3316,7 +3317,18 @@ function renderTechAdminTab(snapshot: ClientSnapshotState): string {
                   <p class="bio-card-desc">${escapeHtml(admin.notes || 'Курирует смены воркеров.')}</p>
                 </div>
                 <div class="bio-card-bottom">
-                  <div class="bio-meta-line">Воркеры (${supervisedWorkers.length}): ${supervisedWorkers.map((sv) => escapeHtml(sv.worker.name)).join(', ') || 'нет'}</div>
+                  <div class="bio-name-btn-row">
+                    ${
+                      supervisedWorkers.length > 0
+                        ? supervisedWorkers
+                            .map(
+                              (sv) =>
+                                `<button type="button" class="bio-name-btn" data-tech-jump-worker="${sv.worker.id}" title="Открыть карточку">${escapeHtml(sv.worker.name)}</button>`
+                            )
+                            .join('')
+                        : `<span class="bio-meta-line">Нет назначенных</span>`
+                    }
+                  </div>
                   <div class="bio-card-actions-row">
                     <button class="bio-card-action-btn" type="button" data-expand-admin-manager="${admin.id}">
                       ${ICONS.expand}
@@ -3371,7 +3383,11 @@ function renderTechAdminTab(snapshot: ClientSnapshotState): string {
                   <p class="bio-card-desc">${escapeHtml(view?.aiWorker?.systemPrompt || tw.notes || '')}</p>
                 </div>
                 <div class="bio-card-bottom">
-                  <div class="bio-meta-line">ИИ: ${escapeHtml(aiName)}</div>
+                  ${
+                    view?.aiWorker
+                      ? `<div class="bio-name-btn-row"><button type="button" class="bio-name-btn" data-tech-edit-ai="${view.aiWorker.id}" title="Открыть настройки ИИ">${escapeHtml(aiName)}</button></div>`
+                      : `<div class="bio-meta-line">${escapeHtml(aiName)}</div>`
+                  }
                   <div class="bio-card-actions-row">
                     <button class="bio-card-action-btn" type="button" data-tech-jump-worker="${tw.id}">
                       ${ICONS.expand}
@@ -4000,7 +4016,21 @@ function renderTeamRosterTab(
                   <p class="bio-card-desc">${escapeHtml(tw.notes || view?.aiWorker?.speakingStyle || 'Работает с назначенными площадками.')}</p>
                 </div>
                 <div class="bio-card-bottom">
-                  <div class="bio-meta-line">${rosterKind === 'worker' ? `${postCount} постов/реклам` : `ИИ: ${escapeHtml(aiName)}`}${(view?.accounts ?? []).length > 0 ? ` · ${(view?.accounts ?? []).slice(0, 2).map((a) => escapeHtml(a.name)).join(', ')}` : ''}</div>
+                  <div class="bio-name-btn-row">
+                    ${
+                      rosterKind !== 'worker' && view?.aiWorker
+                        ? `<button type="button" class="bio-name-btn" data-jump-worker-sub="${tw.id}" data-jump-subtab="ai" title="Открыть нейросеть">${escapeHtml(aiName)}</button>`
+                        : ''
+                    }
+                    ${(view?.accounts ?? [])
+                      .slice(0, 2)
+                      .map(
+                        (a) =>
+                          `<button type="button" class="bio-name-btn" data-jump-worker-account="${a.id}" data-jump-worker-id="${tw.id}" title="Открыть аккаунт">${escapeHtml(a.name)}</button>`
+                      )
+                      .join('')}
+                    ${rosterKind === 'worker' && (view?.accounts ?? []).length === 0 ? `<span class="bio-meta-line">${postCount} постов</span>` : ''}
+                  </div>
                   <div class="bio-card-actions-row">
                     <button class="bio-card-action-btn" type="button" data-expand-team-worker="${tw.id}">
                       ${ICONS.expand}
@@ -5176,9 +5206,53 @@ function bindEvents(): void {
         ? syncClient.getState().teamWorkers.find((w) => w.id === workerId)
         : undefined;
       ui.activeTab = 'admin-workers';
+      ui.rosterShowRegularWorkers = false;
       ui.expandedTeamWorkerId = workerId;
       ui.adminWorkerSubtab = 'all';
       if (tw?.aiWorkerId) ui.activeWorkerId = tw.aiWorkerId;
+      renderApp(syncClient.getState());
+    });
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-jump-worker-sub]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const workerId = btn.dataset.jumpWorkerSub || null;
+      const subtab = (btn.dataset.jumpSubtab || 'all') as typeof ui.adminWorkerSubtab;
+      const view = workerId ? syncClient.getWorkerWorkspaceView(workerId) : null;
+      ui.expandedTeamWorkerId = workerId;
+      ui.adminWorkerSubtab = subtab;
+      ui.expandedAccountId = null;
+      ui.expandedContactId = null;
+      if (view?.worker.aiWorkerId) ui.activeWorkerId = view.worker.aiWorkerId;
+      renderApp(syncClient.getState());
+    });
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-jump-worker-account]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const accountId = btn.dataset.jumpWorkerAccount || null;
+      const workerId = btn.dataset.jumpWorkerId || null;
+      if (!workerId) return;
+      ui.expandedTeamWorkerId = workerId;
+      ui.adminWorkerSubtab = 'accounts';
+      ui.expandedAccountId = accountId;
+      renderApp(syncClient.getState());
+    });
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-jump-account-card]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const accountId = btn.dataset.jumpAccountCard || null;
+      if (!accountId) return;
+      const acc = syncClient.getState().accounts.find((a) => a.id === accountId);
+      if (ui.expandedTeamWorkerId) {
+        ui.adminWorkerSubtab = 'accounts';
+        ui.expandedAccountId = accountId;
+      } else {
+        ui.activeTab = 'profile';
+        if (acc) ui.platformFilter = acc.platform;
+        ui.expandedAccountId = accountId;
+      }
       renderApp(syncClient.getState());
     });
   });
