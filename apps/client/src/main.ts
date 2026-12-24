@@ -411,19 +411,6 @@ function showToast(message: string): void {
   }, 3400);
 }
 
-function getTransportBadge(state: ClientSnapshotState): { text: string; dotClass: string } {
-  switch (state.mode) {
-    case 'live':
-      return { text: state.wsConnected ? 'Live WS' : 'Live REST', dotClass: 'is-online' };
-    case 'connecting':
-      return { text: 'Подключение...', dotClass: '' };
-    case 'reconnecting':
-      return { text: `Реконнект #${state.reconnectAttempt}`, dotClass: '' };
-    case 'demo_offline':
-      return { text: 'Демо (Офлайн)', dotClass: '' };
-  }
-}
-
 function renderWizardPanel(snapshot: ClientSnapshotState): string {
   const editingAccount = ui.wizardAccountId
     ? snapshot.accounts.find((a) => a.id === ui.wizardAccountId) || null
@@ -814,43 +801,13 @@ function renderWizardPanel(snapshot: ClientSnapshotState): string {
   `;
 }
 
-function renderDistributionBanner(snapshot: ClientSnapshotState, scopedAccountsCount: number): string {
-  const transport = getTransportBadge(snapshot);
-  const role = snapshot.session.role;
-  const roleAccessLabel =
-    role === 'tech_admin'
-      ? `Техадмин (полный контроль · ${snapshot.accounts.length} акк.)`
-      : role === 'owner'
-        ? `Админ (${snapshot.accounts.length} акк.)`
-        : role === 'worker_gl'
-          ? `Воркер гл · автоматизация (${scopedAccountsCount} акк.)`
-          : role === 'girl'
-            ? `Девушки (${scopedAccountsCount} акк.)`
-            : `Воркер · аккаунты и посты (${scopedAccountsCount} акк.)`;
+function renderDistributionBanner(snapshot: ClientSnapshotState, _scopedAccountsCount: number): string {
+  if (!snapshot.roleSettings.techAdmin.automationPaused) {
+    return '';
+  }
   return `
     <div class="sync-status-banner">
-      <div class="sync-metrics-row">
-        <span class="topbar-pill">
-          <span class="status-dot ${transport.dotClass}"></span>
-          <span>${escapeHtml(transport.text)}</span>
-        </span>
-        <span class="sync-metric-chip">
-          ОС: <strong>${escapeHtml(platformCtx.platform.toUpperCase())}</strong>${platformCtx.isTauri ? ' · Tauri v2' : ' · Web'}
-        </span>
-        <span class="sync-metric-chip">
-          Доступ: <strong>${escapeHtml(roleAccessLabel)}</strong>
-        </span>
-        ${
-          snapshot.roleSettings.techAdmin.automationPaused
-            ? `<span class="status-pill is-bad"><span class="dot"></span><span>СТОП-КРАН: автоматизация на паузе</span></span>`
-            : ''
-        }
-      </div>
-      <div class="sync-metrics-row">
-        <span class="sync-metric-chip">Дедупликация: <strong>${snapshot.distribution.deduplicatedEvents}</strong></span>
-        <span class="sync-metric-chip">Склейка ID: <strong>${snapshot.distribution.stitchedIdentities}</strong></span>
-        <span class="sync-metric-chip">Анти-повтор ГС: <strong>${snapshot.distribution.antiRepeatRotations}</strong></span>
-      </div>
+      <span class="status-pill is-bad"><span class="dot"></span><span>СТОП-КРАН: автоматизация и постинг на паузе</span></span>
     </div>
   `;
 }
@@ -973,10 +930,7 @@ function renderAccountCard(acc: Account): string {
         <p class="bio-card-desc">${escapeHtml(acc.aiOperator.personaPrompt)}</p>
       </div>
       <div class="bio-card-bottom">
-        <div class="bio-tags-row">
-          <span class="bio-tag-primary">${escapeHtml(AI_MODE_LABELS[acc.aiOperator.mode] || acc.aiOperator.mode)}</span>
-          <span class="bio-tag-secondary">${acc.antiBan.dailyUsed}/${acc.antiBan.dailyLimit} сообщ.</span>
-        </div>
+        <div class="bio-meta-line">${escapeHtml(AI_MODE_LABELS[acc.aiOperator.mode] || acc.aiOperator.mode)} · ${acc.antiBan.dailyUsed}/${acc.antiBan.dailyLimit} сообщ.</div>
         <div class="bio-card-actions-row">
           <button class="bio-card-action-btn" type="button" data-official-login="${acc.id}">
             <span>${acc.connectionState === 'connected' ? `Открыть ${escapeHtml(plat.name)}` : `Войти через ${escapeHtml(plat.name)}`}</span>
@@ -1031,7 +985,6 @@ function renderContactCard(cnt: Contact, accounts: Account[]): string {
             <div class="ai-persona-box" style="gap:10px;">
               <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
                 <span class="ai-persona-section-label">Био собеседника (заполняет нейросеть)</span>
-                <span class="badge-pill-accent" style="--card-rgb: 110, 168, 214;">Авто-анализ ИИ</span>
               </div>
               <div>
                 <span class="underlined-label" style="display:block; margin-bottom:2px;">Портрет и интересы</span>
@@ -1043,9 +996,7 @@ function renderContactCard(cnt: Contact, accounts: Account[]): string {
               </div>
               <div>
                 <span class="underlined-label" style="display:block; margin-bottom:4px;">Предпочтения</span>
-                <div class="chips-list">
-                  ${bio.preferences.map((pref) => `<span class="bio-tag-secondary">${escapeHtml(pref)}</span>`).join('')}
-                </div>
+                <div class="ai-persona-text">${bio.preferences.map((pref) => escapeHtml(pref)).join(' · ')}</div>
               </div>
               <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:2px;">
                 <input class="widget-input" id="bio-input-${cnt.id}" placeholder="Новая реплика или факт из чата для анализа ИИ..." style="flex:1; min-width:170px;" />
@@ -1149,10 +1100,11 @@ function renderContactCard(cnt: Contact, accounts: Account[]): string {
         <p class="bio-card-desc">${escapeHtml(cnt.aiBio?.summary || cnt.lastMessagePreview || cnt.warmupReason)}</p>
       </div>
       <div class="bio-card-bottom">
-        <div class="contact-meta-strip">
-          ${(cnt.aiBio?.preferences ?? []).slice(0, 2).map((pref) => `<span class="bio-tag-secondary">${escapeHtml(pref)}</span>`).join('')}
-          ${linked ? `<span class="linked-account-chip">${ICONS.link}<span>${escapeHtml(linked.name)}</span></span>` : ''}
-        </div>
+        ${
+          linked || (cnt.aiBio?.preferences ?? []).length > 0
+            ? `<div class="bio-meta-line">${[linked ? escapeHtml(linked.name) : '', ...(cnt.aiBio?.preferences ?? []).slice(0, 2).map((pref) => escapeHtml(pref))].filter(Boolean).join(' · ')}</div>`
+            : ''
+        }
         <div class="bio-card-actions-row">
           <button class="bio-card-action-btn" type="button" data-deeplink-plat="${cnt.platform}" data-deeplink-handle="${escapeHtml(cnt.handle)}">
             ${ICONS.external}
@@ -1525,7 +1477,7 @@ function renderTrafficTab(snapshot: ClientSnapshotState, accounts: Account[], co
           <section class="traffic-panel">
             <div class="traffic-panel-head">
               <h2 class="traffic-panel-title">Стабильность кластера нейросетей</h2>
-              <span class="badge-pill-green">${aiReport.clusterUptimePercent}% Uptime</span>
+              <span class="bio-meta-line">${aiReport.clusterUptimePercent}% Uptime</span>
             </div>
 
             <div class="traffic-avg-grid">
@@ -1582,8 +1534,7 @@ function renderTrafficTab(snapshot: ClientSnapshotState, accounts: Account[], co
                           <div>
                             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                               <strong style="font-size:14.5px; color:#fff;">${escapeHtml(entry.worker.name)}</strong>
-                              <span class="badge-pill-green">${entry.stabilityPercent}%</span>
-                              <span class="bio-tag-primary">${escapeHtml(entry.providerModeLabel)}</span>
+                              <span class="bio-meta-line">${entry.stabilityPercent}% · ${escapeHtml(entry.providerModeLabel)}</span>
                             </div>
                             <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">
                               ИИ-персона: <strong>${escapeHtml(aiW?.name || 'Не назначена')}</strong> · ${entry.avgLatencyMs} мс · Чат-активность: ${entry.activeChatsCount}/${entry.totalChatsCount}
@@ -1594,7 +1545,7 @@ function renderTrafficTab(snapshot: ClientSnapshotState, accounts: Account[], co
                         ${
                           canEditPrompts && aiW
                             ? `<button class="btn btn-outline btn-sm" type="button" data-tech-edit-ai="${aiW.id}">Изменить промпт</button>`
-                            : `<span class="bio-tag-secondary">Промпт: только чтение</span>`
+                            : `<span class="bio-meta-line">Только чтение</span>`
                         }
                       </div>
 
@@ -1639,7 +1590,7 @@ function renderTrafficTab(snapshot: ClientSnapshotState, accounts: Account[], co
           <section class="traffic-panel">
             <div class="traffic-panel-head">
               <h2 class="traffic-panel-title">Общая статистика и среднее на воркера</h2>
-              <span class="badge-pill-green">${summary.onlineWorkersCount}/${summary.workersCount} в сети</span>
+              <span class="bio-meta-line">${summary.onlineWorkersCount}/${summary.workersCount} в сети</span>
             </div>
 
             <div class="traffic-avg-grid">
@@ -1921,7 +1872,6 @@ function renderTrafficTab(snapshot: ClientSnapshotState, accounts: Account[], co
       <section class="traffic-panel">
         <div class="traffic-panel-head">
           <h2 class="traffic-panel-title">Пульс по часам (${escapeHtml(tr.period)})</h2>
-          <span class="badge-pill-green">${snapshot.mode === 'live' ? 'live sync' : 'offline demo'}</span>
         </div>
         <div class="hourly-chart">
           ${tr.hourly
@@ -1940,7 +1890,6 @@ function renderTrafficTab(snapshot: ClientSnapshotState, accounts: Account[], co
       <section class="traffic-panel">
         <div class="traffic-panel-head">
           <h2 class="traffic-panel-title">Трафик по площадкам</h2>
-          <span class="badge-pill-accent" style="--card-rgb: 148, 163, 184;">9 площадок</span>
         </div>
         <div class="platform-share-list">
           ${tr.byPlatform
@@ -2480,12 +2429,6 @@ function renderPostsWorkspace(accounts: Account[], postCampaigns: PostCampaignIt
                   : modStatus === 'rejected'
                     ? 'Отклонён'
                     : 'Одобрено';
-              const modClass =
-                modStatus === 'pending'
-                  ? 'is-warmup'
-                  : modStatus === 'rejected'
-                    ? 'is-bad'
-                    : 'is-ready';
               return `
                 <article class="bio-card" style="--card-rgb:${plat.rgb}; --card-hex:${plat.hex};">
                   <div class="bio-card-top">
@@ -2499,11 +2442,8 @@ function renderPostsWorkspace(accounts: Account[], postCampaigns: PostCampaignIt
                         <span>${escapeHtml(statusLabel)}</span>
                       </span>
                     </div>
-                    <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:4px;">
-                      <span class="bio-tag-primary">${p.kind === 'ad' ? 'Реклама' : 'Пост'}</span>
-                      <span class="warmup-pill ${modClass}" style="padding:2px 8px; font-size:10.5px;">${escapeHtml(modLabel)}</span>
-                      ${acc ? `<span class="bio-tag-secondary">${escapeHtml(acc.name)}</span>` : ''}
-                      ${p.promoTag ? `<span class="bio-tag-secondary">${escapeHtml(p.promoTag)}</span>` : ''}
+                    <div class="bio-meta-line" style="margin-top:4px;">
+                      ${p.kind === 'ad' ? 'Реклама' : 'Пост'} · ${escapeHtml(modLabel)}${acc ? ` · ${escapeHtml(acc.name)}` : ''}${p.promoTag ? ` · ${escapeHtml(p.promoTag)}` : ''}
                     </div>
                     <div class="bio-card-name" style="margin-top:4px;">${escapeHtml(p.title)}</div>
                     <p class="bio-card-desc">${escapeHtml(p.text)}</p>
@@ -2601,7 +2541,6 @@ function renderSettingsTab(snapshot: ClientSnapshotState): string {
                 <div class="account-sub">Техадмин → Админ → Воркер гл & Девушки → Воркер</div>
               </div>
             </div>
-            <span class="badge-pill-accent" style="--card-rgb: 217, 167, 90;">${escapeHtml(ROLE_LABELS[role].toUpperCase())}</span>
           </div>
 
           <div>
@@ -2865,7 +2804,7 @@ function renderSettingsTab(snapshot: ClientSnapshotState): string {
               <div class="account-sub">Настройте Client ID и Secret один раз для входа в 1 клик через официальный сайт</div>
             </div>
           </div>
-          <span class="badge-pill-green">${ui.oauthApps.filter((a) => a.configured).length}/${ui.oauthApps.length || 6} настроено</span>
+          <span class="bio-meta-line">${ui.oauthApps.filter((a) => a.configured).length}/${ui.oauthApps.length || 6} настроено</span>
         </div>
         ${
           !isTech
@@ -3018,15 +2957,12 @@ function renderTechAdminTab(snapshot: ClientSnapshotState): string {
                 const boundAcc = px.assignedAccountId
                   ? snapshot.accounts.find((a) => a.id === px.assignedAccountId)
                   : null;
-                const stClass =
-                  px.status === 'healthy' ? 'is-connected' : px.status === 'degraded' ? 'is-authorizing' : 'is-error';
                 return `
                   <div class="account-summary-row" style="padding:8px 10px; border:1px solid var(--border-subtle); border-radius:var(--radius-sm);">
                     <div style="min-width:0; flex:1;">
                       <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                         <strong style="color:#fff; font-size:12.5px;">${escapeHtml(px.label)}</strong>
-                        <span class="conn-state-badge ${stClass}" style="font-size:10.5px; padding:2px 7px;"><span>${px.latencyMs > 0 ? `${px.latencyMs} мс` : 'offline'}</span></span>
-                        <span class="bio-tag-secondary">${boundAcc ? `Занят: ${escapeHtml(boundAcc.name)}` : 'Свободен'}</span>
+                        <span class="bio-meta-line">${px.latencyMs > 0 ? `${px.latencyMs} мс` : 'offline'} · ${boundAcc ? `Занят: ${escapeHtml(boundAcc.name)}` : 'Свободен'}</span>
                       </div>
                       <div class="is-mono" style="font-size:11px; color:var(--text-muted); margin-top:2px; word-break:break-all;">${escapeHtml(px.url)}</div>
                     </div>
@@ -3066,7 +3002,7 @@ function renderTechAdminTab(snapshot: ClientSnapshotState): string {
               <div class="account-summary-row" style="padding:8px 10px; border:1px solid var(--border-subtle); border-radius:var(--radius-sm);">
                 <div style="min-width:0; flex:1;">
                   <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                    <span class="bio-tag-primary">${escapeHtml(ROLE_LABELS[k.role])}</span>
+                    <span class="bio-meta-line">${escapeHtml(ROLE_LABELS[k.role])}</span>
                     <strong style="color:#fff; font-size:12.5px;">${escapeHtml(k.label)}</strong>
                     <span class="status-pill ${k.active ? 'is-active' : 'is-bad'}" style="font-size:10.5px;"><span>${k.active ? 'Активен' : 'Отозван'}</span></span>
                   </div>
@@ -3114,9 +3050,8 @@ function renderTechAdminTab(snapshot: ClientSnapshotState): string {
               ui.sandboxResult
                 ? `
               <div class="ai-persona-box" style="margin-top:4px;">
-                <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                  <span class="bio-tag-primary">Модель: ${escapeHtml(ui.sandboxResult.modelUsed)}</span>
-                  <span class="bio-tag-secondary">${ui.sandboxResult.latencyMs} мс · ~${ui.sandboxResult.estTokens} ток.</span>
+                <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+                  <span class="bio-meta-line">Модель: ${escapeHtml(ui.sandboxResult.modelUsed)} · ${ui.sandboxResult.latencyMs} мс · ~${ui.sandboxResult.estTokens} ток.</span>
                   ${
                     ui.sandboxResult.stopWordsHit.length > 0
                       ? `<span class="status-pill is-bad">Стоп-слова: ${escapeHtml(ui.sandboxResult.stopWordsHit.join(', '))}</span>`
@@ -3189,11 +3124,11 @@ function renderTechAdminTab(snapshot: ClientSnapshotState): string {
                 (entry) => `
               <div class="account-summary-row" style="padding:7px 10px; border:1px solid var(--border-subtle); border-radius:var(--radius-sm);">
                 <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                  <span class="bio-tag-primary">${escapeHtml(ROLE_LABELS[entry.actorRole])}</span>
+                  <span class="bio-meta-line">${escapeHtml(ROLE_LABELS[entry.actorRole])}</span>
                   <strong style="color:#fff; font-size:12.5px;">${escapeHtml(entry.actorName)}</strong>
                   <span style="font-size:12px; color:var(--text-secondary);">${escapeHtml(entry.action)}</span>
                 </div>
-                <span class="bio-tag-secondary">${escapeHtml(entry.target)}</span>
+                <span class="bio-meta-line">${escapeHtml(entry.target)}</span>
               </div>
             `
               )
@@ -3369,7 +3304,7 @@ function renderTechAdminTab(snapshot: ClientSnapshotState): string {
                       <span class="dot"></span>
                       <span>${admin.blocked ? 'Заблокирован' : isOnline ? 'Админ активен' : 'Проверяет смену'}</span>
                     </span>
-                    <span class="bio-tag-secondary">KPI ${admin.kpiScore}% · ИИ ${avgAiStabilityPercent}%</span>
+                    <span class="bio-meta-line">KPI ${admin.kpiScore}% · ИИ ${avgAiStabilityPercent}%</span>
                   </div>
                   <div class="bio-card-identity">
                     <div class="bio-avatar">${escapeHtml(admin.name.slice(0, 2).toUpperCase())}</div>
@@ -3381,10 +3316,7 @@ function renderTechAdminTab(snapshot: ClientSnapshotState): string {
                   <p class="bio-card-desc">${escapeHtml(admin.notes || 'Курирует смены воркеров.')}</p>
                 </div>
                 <div class="bio-card-bottom">
-                  <div class="bio-tags-row">
-                    <span class="bio-tag-primary">${supervisedWorkers.length} воркеров</span>
-                    ${supervisedWorkers.map((sv) => `<span class="bio-tag-secondary">${escapeHtml(sv.worker.name)}</span>`).join('')}
-                  </div>
+                  <div class="bio-meta-line">Воркеры (${supervisedWorkers.length}): ${supervisedWorkers.map((sv) => escapeHtml(sv.worker.name)).join(', ') || 'нет'}</div>
                   <div class="bio-card-actions-row">
                     <button class="bio-card-action-btn" type="button" data-expand-admin-manager="${admin.id}">
                       ${ICONS.expand}
@@ -3427,7 +3359,7 @@ function renderTechAdminTab(snapshot: ClientSnapshotState): string {
                       <span class="dot"></span>
                       <span>${isOnline ? 'Воркер активен' : 'В диалоге'}</span>
                     </span>
-                    <span class="bio-tag-secondary">${accCount} акк. · ${chatCount} чатов</span>
+                    <span class="bio-meta-line">${accCount} акк. · ${chatCount} чатов</span>
                   </div>
                   <div class="bio-card-identity">
                     <div class="bio-avatar">${escapeHtml(tw.name.slice(0, 2).toUpperCase())}</div>
@@ -3439,9 +3371,7 @@ function renderTechAdminTab(snapshot: ClientSnapshotState): string {
                   <p class="bio-card-desc">${escapeHtml(view?.aiWorker?.systemPrompt || tw.notes || '')}</p>
                 </div>
                 <div class="bio-card-bottom">
-                  <div class="bio-tags-row">
-                    <span class="bio-tag-primary">ИИ: ${escapeHtml(aiName)}</span>
-                  </div>
+                  <div class="bio-meta-line">ИИ: ${escapeHtml(aiName)}</div>
                   <div class="bio-card-actions-row">
                     <button class="bio-card-action-btn" type="button" data-tech-jump-worker="${tw.id}">
                       ${ICONS.expand}
@@ -3479,8 +3409,7 @@ function renderTechAdminTab(snapshot: ClientSnapshotState): string {
           <article class="bio-card" style="--card-rgb: 110, 168, 214;">
             <div class="bio-card-top">
               <div class="bio-card-head-row">
-                <span class="badge-pill-accent" style="--card-rgb: 110, 168, 214;">Системный промпт</span>
-                <span class="bio-tag-secondary">${escapeHtml(w.roleTitle)}</span>
+                <span class="bio-meta-line">${escapeHtml(w.roleTitle)}</span>
               </div>
               <div class="bio-card-identity">
                 <div class="bio-avatar">${escapeHtml(w.name.slice(0, 2).toUpperCase())}</div>
@@ -3636,7 +3565,7 @@ function renderTeamRosterTab(
             <div class="account-summary-row" style="padding:8px 10px; border:1px solid var(--border-subtle); border-radius:var(--radius-sm);">
               <div style="min-width:0; flex:1;">
                 <strong style="color:#fff; font-size:12.5px;">${escapeHtml(p.title)}</strong>
-                <span class="bio-tag-secondary" style="margin-left:6px;">${escapeHtml(p.authorName || 'Воркер')} · ${escapeHtml(PLATFORMS[p.platform].name)}</span>
+                <span class="bio-meta-line" style="margin-left:6px;">${escapeHtml(p.authorName || 'Воркер')} · ${escapeHtml(PLATFORMS[p.platform].name)}</span>
                 <div style="font-size:11.5px; color:var(--text-secondary); margin-top:2px;">${escapeHtml(p.text)}</div>
               </div>
               <div style="display:flex; gap:6px;">
@@ -4005,7 +3934,7 @@ function renderTeamRosterTab(
                                       <span class="dot"></span>
                                       <span>${rwOnline ? 'На линии' : 'Занят'}</span>
                                     </span>
-                                    <span class="bio-tag-secondary">${rwAccs.length} акк. · ${rwPosts.length} постов</span>
+                                    <span class="bio-meta-line">${rwAccs.length} акк. · ${rwPosts.length} постов</span>
                                   </div>
                                   <div class="bio-card-identity">
                                     <div class="bio-avatar">${escapeHtml(rw.name.slice(0, 2).toUpperCase())}</div>
@@ -4059,7 +3988,7 @@ function renderTeamRosterTab(
                       <span class="dot"></span>
                       <span>${isOnline ? 'На линии' : 'Занят'}</span>
                     </span>
-                    <span class="bio-tag-secondary">${accCount} акк. · ${rosterKind === 'worker' ? `${postCount} постов` : `${chatCount} чатов`}</span>
+                    <span class="bio-meta-line">${accCount} акк. · ${rosterKind === 'worker' ? `${postCount} постов` : `${chatCount} чатов`}</span>
                   </div>
                   <div class="bio-card-identity">
                     <div class="bio-avatar">${escapeHtml(tw.name.slice(0, 2).toUpperCase())}</div>
@@ -4071,10 +4000,7 @@ function renderTeamRosterTab(
                   <p class="bio-card-desc">${escapeHtml(tw.notes || view?.aiWorker?.speakingStyle || 'Работает с назначенными площадками.')}</p>
                 </div>
                 <div class="bio-card-bottom">
-                  <div class="bio-tags-row">
-                    ${rosterKind === 'worker' ? `<span class="bio-tag-primary">${postCount} постов/реклам</span>` : `<span class="bio-tag-primary">ИИ: ${escapeHtml(aiName)}</span>`}
-                    ${(view?.accounts ?? []).slice(0, 2).map((a) => `<span class="bio-tag-secondary">${escapeHtml(a.name)}</span>`).join('')}
-                  </div>
+                  <div class="bio-meta-line">${rosterKind === 'worker' ? `${postCount} постов/реклам` : `ИИ: ${escapeHtml(aiName)}`}${(view?.accounts ?? []).length > 0 ? ` · ${(view?.accounts ?? []).slice(0, 2).map((a) => escapeHtml(a.name)).join(', ')}` : ''}</div>
                   <div class="bio-card-actions-row">
                     <button class="bio-card-action-btn" type="button" data-expand-team-worker="${tw.id}">
                       ${ICONS.expand}
@@ -4313,7 +4239,7 @@ function renderAiChatTab(
         <div class="ai-workers-panel">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
             <strong style="font-size:13.5px; color:#fff;">Все чаты (${contacts.length})</strong>
-            <span class="badge-pill-accent" style="--card-rgb: 110, 168, 214;">${activeChatsCount} авто</span>
+            <span class="bio-meta-line">${activeChatsCount} авто</span>
           </div>
 
           <button type="button" class="ai-worker-item ${activeContact === null ? 'is-active' : ''}" data-select-ai-contact="">
@@ -4363,7 +4289,7 @@ function renderAiChatTab(
               <strong style="font-size:13.5px; color:#fff;">Характер ИИ для всех чатов</strong>
               ${
                 isOwnerLocked
-                  ? `<span class="bio-tag-secondary">Только чтение</span>`
+                  ? `<span class="bio-meta-line">Только чтение</span>`
                   : `<button class="btn btn-outline btn-sm" type="button" id="edit-active-worker-panel-btn">Изменить</button>`
               }
             </div>
@@ -4378,8 +4304,8 @@ function renderAiChatTab(
             <div class="ai-persona-box">
               <span class="ai-persona-section-label">Стиль и увлечения</span>
               <div class="ai-persona-text">${escapeHtml(primaryWorker.speakingStyle)}</div>
-              <div class="chips-list" style="margin-top:4px;">
-                ${primaryWorker.hobbies.map((h) => `<span class="bio-tag-secondary">${escapeHtml(h)}</span>`).join('')}
+              <div class="bio-meta-line" style="margin-top:4px;">
+                ${primaryWorker.hobbies.map((h) => escapeHtml(h)).join(' · ')}
               </div>
             </div>
           </div>
@@ -4736,7 +4662,6 @@ function renderApp(snapshot: ClientSnapshotState): void {
   const visibleTabs = TAB_META.filter((t) => allowedTabs.includes(t.id));
 
   const { accounts, contacts, pulseEvents, aiWorkers, postCampaigns } = applyRolePartition(snapshot);
-  const transport = getTransportBadge(snapshot);
   const activeTabMeta = visibleTabs.find((t) => t.id === ui.activeTab) || visibleTabs[0];
   const activePlatLabel = PLATFORMS[ui.platformFilter].name;
 
@@ -4781,7 +4706,6 @@ function renderApp(snapshot: ClientSnapshotState): void {
   const settingsTab = visibleTabs.find((t) => t.id === 'settings') ?? null;
   const canGoBack = ui.tabHistoryIndex > 0;
   const canGoForward = ui.tabHistoryIndex < ui.tabHistory.length - 1;
-  const connShortLabel = snapshot.mode === 'live' ? 'Live' : 'Офлайн';
 
   root.innerHTML = `
     <header class="global-headerbar" id="global-headerbar" ${showCustomTitlebar ? 'data-tauri-drag-region' : ''}>
@@ -4872,11 +4796,6 @@ function renderApp(snapshot: ClientSnapshotState): void {
           <span>Пульс</span>
           <span style="color:#9ca3af;">${pulseEvents.length}</span>
         </button>
-
-        <div class="hdr-pill is-conn" id="hdr-conn-pill" title="${escapeHtml(transport.text)}">
-          <span class="status-dot ${transport.dotClass}"></span>
-          <span>${escapeHtml(connShortLabel)}</span>
-        </div>
 
         ${
           showCustomTitlebar
