@@ -169,13 +169,14 @@ body::before {
   #app {
     position: relative;
     z-index: 1;
+    height: calc(100vh - 28px);
     min-height: calc(100vh - 28px);
     max-width: 1580px;
     margin: 0 auto;
     border-radius: 24px;
     display: flex;
     flex-direction: column;
-    overflow-x: clip;
+    overflow: hidden;
   }
 
   #app::before {
@@ -249,8 +250,8 @@ ol {
    SLIM TOP UTILITY HEADERBAR (Inside v60 Glass Shell)
    ========================================================================== */
 .global-headerbar {
-  position: sticky;
-  top: 0;
+  position: relative;
+  flex-shrink: 0;
   height: var(--header-height);
   z-index: 95;
   display: flex;
@@ -258,9 +259,9 @@ ol {
   justify-content: space-between;
   gap: 10px;
   padding: 0 16px;
-  background: rgba(255, 247, 238, 0.56);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: rgba(255, 247, 238, 0.72);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   border-bottom: 1px solid rgba(196, 114, 50, 0.16);
   border-top-left-radius: 24px;
   border-top-right-radius: 24px;
@@ -459,18 +460,19 @@ ol {
 .app-shell {
   display: flex;
   flex: 1;
+  min-height: 0;
   width: 100%;
   position: relative;
   gap: 16px;
-  padding: 14px 18px 20px;
+  padding: 14px 18px 16px;
+  overflow: hidden;
 }
 
 .sidebar {
   width: var(--sidebar-width);
   flex-shrink: 0;
-  position: sticky;
-  top: calc(var(--header-height) + 14px);
-  height: calc(100vh - var(--header-height) - 56px);
+  position: relative;
+  height: 100%;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -490,6 +492,7 @@ ol {
 .sidebar.is-collapsed {
   width: var(--sidebar-collapsed-width);
   padding: 12px 8px;
+  overflow: visible;
 }
 
 .sb-v60-brand {
@@ -705,13 +708,18 @@ ol {
 .main-area {
   flex: 1;
   min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   background: transparent;
+  overflow: hidden;
 }
 
 .topbar-wrapper {
   width: 100%;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 45;
 }
 
 .messengers-drawer {
@@ -734,9 +742,10 @@ ol {
 .messengers-bar {
   padding: 10px 12px;
   border-radius: 16px;
-  background: rgba(255, 248, 240, 0.56);
-  border: 1px solid rgba(255, 255, 255, 0.68);
-  backdrop-filter: blur(12px);
+  background: rgba(255, 248, 240, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.76);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
 }
 
 .messengers-group-items {
@@ -811,8 +820,11 @@ ol {
 
 .workspace-content {
   flex: 1;
+  min-height: 0;
   width: 100%;
-  padding: 0 2px 24px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 2px 6px 24px 2px;
 }
 
 .sidebar-backdrop {
@@ -3580,22 +3592,35 @@ ol {
 @media (max-width: 860px) {
   html,
   body,
-  .app-shell,
-  .main-area {
+  #app {
     max-width: 100%;
-    overflow-x: hidden;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  #app {
+    display: flex;
+    flex-direction: column;
   }
 
   .app-shell {
-    padding-top: 0 !important;
+    padding: 0 !important;
+    flex: 1;
+    min-height: 0;
     flex-direction: column;
+    overflow: hidden;
+    gap: 0;
   }
 
   .main-area {
     border-top-left-radius: 0 !important;
     border-top: none !important;
     border-left: none !important;
-    min-height: auto !important;
+    flex: 1;
+    min-height: 0 !important;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
   }
 
   /* Hide desktop left sidebar completely on mobile in favor of bottom tab bar */
@@ -3605,17 +3630,26 @@ ol {
     display: none !important;
   }
 
-  /* Sticky Mobile Headerbar */
+  /* Pinned Static Mobile Headerbar */
   .global-headerbar {
-    position: sticky;
+    position: relative;
     top: 0;
+    flex-shrink: 0;
+    z-index: 95;
     height: auto;
-    padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px;
-    gap: 8px;
+    padding: calc(6px + env(safe-area-inset-top, 0px)) 10px 6px;
+    gap: 6px;
     flex-wrap: wrap;
     border-radius: 0;
-    background: rgba(255, 247, 238, 0.84);
+    background: rgba(255, 247, 238, 0.88);
     border-bottom: 1px solid rgba(178, 98, 36, 0.22);
+  }
+
+  .topbar-wrapper {
+    flex-shrink: 0;
+    position: relative;
+    z-index: 45;
+    padding: 6px 10px 0;
   }
 
   .hdr-left {
@@ -3857,28 +3891,29 @@ ol {
     white-space: nowrap;
   }
 
-  /* Compact 3-Column Messengers Drawer for Phones */
+  /* Compact Pinned 3-Column Messengers Drawer for Phones */
   .messengers-drawer.is-open {
-    margin-bottom: 10px;
+    margin-bottom: 6px;
   }
 
   .messengers-bar {
-    padding: 8px;
-    border-radius: 14px;
+    padding: 6px;
+    border-radius: 13px;
+    background: rgba(255, 248, 240, 0.78);
   }
 
   .messengers-group-items {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
+    gap: 5px;
   }
 
   .messenger-app-card {
     width: 100%;
-    padding: 6px 7px;
-    gap: 6px;
-    min-height: 36px;
-    border-radius: 10px;
+    padding: 5px 6px;
+    gap: 5px;
+    min-height: 32px;
+    border-radius: 9px;
   }
 
   .messenger-app-logo {
@@ -3927,9 +3962,14 @@ ol {
     flex: 0 0 auto;
   }
 
-  /* Workspace spacing with safe bottom clearance for fixed tab bar */
+  /* Scrollable Workspace underneath the static Header & Messengers panels */
   .workspace-content {
-    padding: 10px 10px calc(88px + env(safe-area-inset-bottom, 0px));
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    padding: 6px 10px calc(92px + env(safe-area-inset-bottom, 0px));
   }
 
   .page-header {
