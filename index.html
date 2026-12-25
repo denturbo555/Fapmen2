@@ -4489,35 +4489,39 @@ ol {
     bottom: calc(82px + env(safe-area-inset-bottom, 0px));
   }
 
-  /* Fixed Bottom Tab Navigation Bar */
+  /* Floating Oval & Translucent Frosted Bottom Navigation Bar */
   .mobile-bottom-nav {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     align-items: center;
     gap: 4px;
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    left: 10px;
+    right: 10px;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
     z-index: 55;
-    padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px));
-    background: rgba(255, 248, 240, 0.94);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border-top: 1px solid rgba(178, 98, 36, 0.24);
-    box-shadow: 0 -10px 28px rgba(105, 48, 12, 0.14);
+    padding: 5px 8px;
+    border-radius: 999px;
+    background: rgba(255, 248, 240, 0.56);
+    backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, 0.78);
+    box-shadow:
+      0 12px 32px rgba(105, 48, 12, 0.18),
+      inset 0 1px 0 rgba(255, 255, 255, 0.88);
   }
 
   .mobile-tab-btn {
-    min-height: 50px;
-    padding: 5px 2px;
-    border-radius: var(--radius-sm);
+    min-height: 46px;
+    padding: 4px 2px;
+    border-radius: 999px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
-    color: var(--text-muted);
+    gap: 2px;
+    color: var(--text-primary);
+    opacity: 0.78;
     font-size: 10px;
     font-weight: 600;
     position: relative;
@@ -4526,9 +4530,11 @@ ol {
   }
 
   .mobile-tab-btn.is-active {
+    opacity: 1;
     color: #fff7ee;
     background: #201712;
     border: 1px solid #201712;
+    border-radius: 999px;
   }
 
   .mobile-tab-btn.is-active .mobile-tab-icon {
@@ -4539,8 +4545,8 @@ ol {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 20px;
-    height: 20px;
+    width: 19px;
+    height: 19px;
   }
 
   .mobile-tab-label {
@@ -4548,21 +4554,15 @@ ol {
     overflow: hidden;
     text-overflow: ellipsis;
     max-width: 100%;
-    font-size: 9px;
+    font-size: 8.8px;
     letter-spacing: -0.02em;
     line-height: 1.15;
   }
 
-  .toast-container {
-    right: 12px;
-    left: 12px;
-    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
-  }
-
   .mobile-tab-badge {
     position: absolute;
-    top: 3px;
-    right: calc(50% - 19px);
+    top: 2px;
+    right: calc(50% - 17px);
     min-width: 16px;
     height: 16px;
     padding: 0 4px;
