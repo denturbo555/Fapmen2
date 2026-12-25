@@ -1,73 +1,85 @@
-/* Design tokens: Dark Obsidian Graphite + Subtle 3D Brushed Gunmetal (No Neon / No Purple) */
+/* ==========================================================================
+   FAPMEN AFTER HOURS — Design Tokens (Dashboard v60 · Orange Edition)
+   Warm sunset glass shell, floating orange dock, soft-orange matte panel,
+   translucent champagne-titanium cards & flat espresso/cream matte controls
+   ========================================================================== */
+
 :root {
-  /* Neutral Charcoal & Obsidian Surfaces (Dark Edges + Clean Gunmetal Center) */
-  --bg-canvas: #0b0d12;
-  --bg-sidebar: rgba(15, 18, 25, 0.96);
-  --bg-surface: rgba(23, 27, 36, 0.92);
-  --bg-card: rgba(29, 34, 45, 0.94);
-  --bg-card-elevated: rgba(36, 42, 56, 0.96);
-  --bg-input: rgba(11, 13, 18, 0.72);
-  --bg-input-hover: rgba(17, 21, 29, 0.86);
+  /* Atmospheric & Surface Palette */
+  --bg-canvas: #f5d2ae;
+  --bg-shell: rgba(255, 245, 236, 0.48);
+  --bg-sidebar: linear-gradient(180deg, rgba(220, 98, 20, 0.94) 0%, rgba(186, 72, 11, 0.96) 100%);
+  --bg-surface: rgba(255, 249, 243, 0.72);
+  --bg-card: linear-gradient(135deg, rgba(255, 255, 255, 0.80) 0%, rgba(255, 249, 243, 0.58) 52%, rgba(244, 232, 220, 0.66) 100%);
+  --bg-card-solid: rgba(255, 249, 243, 0.92);
+  --bg-card-elevated: rgba(255, 251, 246, 0.94);
+  --bg-input: rgba(255, 250, 245, 0.90);
+  --bg-input-hover: #ffffff;
 
-  /* Crisp Hairline Borders & Subtle 3D Metallic Bevels */
-  --border-subtle: rgba(255, 255, 255, 0.09);
-  --border-medium: rgba(255, 255, 255, 0.17);
-  --border-strong: rgba(148, 163, 184, 0.42);
+  /* Delicate Soft-Orange Texture Panel & Deep Orange Accent Zones */
+  --v60-panel-bg: rgba(242, 174, 110, 0.54);
+  --v60-panel-border: rgba(204, 114, 40, 0.34);
+  --v60-hero-grad: linear-gradient(122deg, #a83d04 0%, #d45d12 52%, #ef942f 100%);
+  --v60-accent-grad: linear-gradient(155deg, #c24b08 0%, #8f3003 100%);
 
-  --metal-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.09), inset 0 -1px 0 rgba(0, 0, 0, 0.52);
-  --metal-bevel-strong: inset 0 1px 0 rgba(255, 255, 255, 0.15), inset 0 -2px 0 rgba(0, 0, 0, 0.6);
-  --metal-sheen: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.05) 0%,
-    rgba(255, 255, 255, 0.015) 38%,
-    rgba(0, 0, 0, 0.18) 72%,
-    rgba(0, 0, 0, 0.36) 100%
-  );
-  --metal-shadow: 0 14px 32px rgba(0, 0, 0, 0.62), 0 3px 8px rgba(0, 0, 0, 0.44);
+  /* Brushed Glass & Titanium Highlight Specular Tokens */
+  --metal-sheen: linear-gradient(135deg, rgba(255, 255, 255, 0.58) 0%, rgba(255, 248, 240, 0.24) 55%, rgba(238, 219, 200, 0.36) 100%);
+  --metal-sheen-hover: linear-gradient(135deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 250, 244, 0.38) 55%, rgba(244, 225, 205, 0.48) 100%);
+  --metal-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.88), inset 1px 0 0 rgba(255, 255, 255, 0.54), inset 0 -1px 0 rgba(168, 92, 34, 0.14);
+  --metal-shadow: 0 10px 26px rgba(128, 62, 18, 0.10), 0 2px 6px rgba(105, 48, 12, 0.06);
+  --metal-shadow-hover: 0 14px 32px rgba(128, 62, 18, 0.14), 0 4px 10px rgba(105, 48, 12, 0.08);
 
-  /* Crisp Neutral Typography */
-  --text-primary: #f4f6fa;
-  --text-secondary: #cfd6e3;
-  --text-muted: #8f9bb0;
-  --text-faint: #606c82;
+  /* Borders */
+  --border-subtle: rgba(178, 98, 36, 0.20);
+  --border-medium: rgba(148, 76, 22, 0.30);
+  --border-strong: rgba(31, 23, 18, 0.28);
+  --border-glass: rgba(255, 255, 255, 0.72);
 
-  /* Matte Understated Accents (No Neon, No Violet) */
-  --accent-rose: #c9647a;
-  --accent-rose-rgb: 201, 100, 122;
-  --accent-coral: #d47a6a;
-  --accent-coral-rgb: 212, 122, 106;
-  --accent-gold: #d9a75a;
-  --accent-gold-rgb: 217, 167, 90;
-  --accent-cyan: #6ea8d6;
-  --accent-cyan-rgb: 110, 168, 214;
-  --accent-violet: #94a3b8;
-  --accent-violet-rgb: 148, 163, 184;
-  --accent-slate: #94a3b8;
-  --accent-slate-rgb: 148, 163, 184;
-  --accent-mint: #53b896;
-  --accent-mint-rgb: 83, 184, 150;
-  --accent-green: #53b896;
-  --accent-green-rgb: 83, 184, 150;
-  --accent-red: #cf5b6e;
+  /* Typography — High-Contrast Espresso & Warm Taupe */
+  --text-primary: #1f1712;
+  --text-secondary: #4e3f35;
+  --text-muted: #756256;
+  --text-faint: #9a8577;
 
-  /* Clean Brushed Metal & Muted Amber/Steel Gradients */
-  --grad-vice: linear-gradient(135deg, #f4f6fa 0%, #cbd5e1 55%, #d9a75a 100%);
-  --grad-sunset: linear-gradient(135deg, #323c4e 0%, #435068 100%);
-  --grad-cyber: linear-gradient(135deg, #5c8db8 0%, #4b7396 100%);
+  /* Brand & Semantic Accents */
+  --accent-orange: #d45b12;
+  --accent-orange-bright: #ef942f;
+  --accent-orange-rgb: 212, 91, 18;
+  --accent-espresso: #201712;
+  --accent-espresso-text: #fff7ee;
+  --accent-gold: #b45d0a;
+  --accent-gold-rgb: 180, 93, 10;
+  --accent-amber: #c96814;
+  --accent-cyan: #c4510e;
+  --accent-cyan-rgb: 196, 81, 14;
+  --accent-pink: #b83b5e;
+  --accent-pink-rgb: 184, 59, 94;
+  --accent-slate: #756256;
+  --accent-slate-rgb: 117, 98, 86;
+  --accent-mint: #16794c;
+  --accent-mint-rgb: 22, 121, 76;
+  --accent-green: #16794c;
+  --accent-green-rgb: 22, 121, 76;
+  --accent-red: #9f1d32;
 
-  /* Layout & Seamless Chrome */
-  --sidebar-width: 236px;
-  --sidebar-collapsed-width: 58px;
-  --header-height: 42px;
-  --bg-chrome: #16181e;
-  --bg-workspace-inset: #07080b;
-  --chrome-border: rgba(255, 255, 255, 0.09);
+  /* Warm Gradients */
+  --grad-vice: linear-gradient(135deg, #201712 0%, #5a3822 55%, #d45b12 100%);
+  --grad-sunset: linear-gradient(135deg, #c4510e 0%, #ef942f 100%);
+  --grad-cyber: linear-gradient(135deg, #201712 0%, #3d2a1e 100%);
+
+  /* Layout & Floating Chrome */
+  --sidebar-width: 228px;
+  --sidebar-collapsed-width: 60px;
+  --header-height: 44px;
+  --bg-chrome: #d45b12;
+  --bg-workspace-inset: transparent;
+  --chrome-border: rgba(255, 255, 255, 0.58);
 
   /* Radii */
-  --radius-xs: 7px;
-  --radius-sm: 10px;
-  --radius-md: 14px;
-  --radius-lg: 18px;
+  --radius-xs: 8px;
+  --radius-sm: 11px;
+  --radius-md: 15px;
+  --radius-lg: 19px;
   --radius-xl: 22px;
   --radius-pill: 999px;
 

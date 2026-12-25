@@ -261,7 +261,7 @@ let weblinkCompleting = false;
 
 const ui: UiState = {
   activeTab: 'tech-panel',
-  sidebarCollapsed: false,
+  sidebarCollapsed: true,
   messengersOpen: true,
   pulseOpen: false,
   roleMenuOpen: false,
@@ -466,7 +466,7 @@ function renderWizardPanel(snapshot: ClientSnapshotState): string {
       <div class="wizard-header-row">
         <div>
           <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-            <strong style="font-size:15.5px; color:#fff;">${editingAccount ? `Подключение: ${escapeHtml(editingAccount.name)}` : 'Подключение нового аккаунта'}</strong>
+            <strong style="font-size:15.5px; color:var(--text-primary);">${editingAccount ? `Подключение: ${escapeHtml(editingAccount.name)}` : 'Подключение нового аккаунта'}</strong>
             <span class="conn-state-badge is-${connState}">
               <span class="dot"></span>
               <span>${escapeHtml(stateMeta.label)}</span>
@@ -1058,7 +1058,7 @@ function renderContactCard(cnt: Contact, accounts: Account[]): string {
                 ? `
               <div class="draft-row">
                 <div>
-                  <strong style="font-size:12.5px; color:#fff;">${escapeHtml(nextMedia.title)}</strong>
+                  <strong style="font-size:12.5px; color:var(--text-primary);">${escapeHtml(nextMedia.title)}</strong>
                   <div style="font-size:11.5px; color:var(--text-muted);">${escapeHtml(nextMedia.fileName)} · ${escapeHtml(nextMedia.duration)}</div>
                 </div>
                 <button class="btn btn-cyan btn-sm" type="button" data-dispatch-media="${nextMedia.id}" data-dispatch-contact="${cnt.id}">
@@ -1221,16 +1221,88 @@ function renderOperatorParamsBanner(
   `;
 }
 
+interface V60HeroMetric {
+  label: string;
+  value: string;
+}
+
+function renderV60Hero(options: {
+  kicker: string;
+  title: string;
+  subtitle: string;
+  metrics?: V60HeroMetric[];
+  actionsHtml?: string;
+  ringPercent: number;
+  ringLabel: string;
+  ringSub: string;
+}): string {
+  const pct = Math.max(0, Math.min(100, Math.round(options.ringPercent)));
+  const r = 40;
+  const circumference = 2 * Math.PI * r;
+  const dashOffset = +(circumference * (1 - pct / 100)).toFixed(2);
+  return `
+    <section class="v60-hero">
+      <div class="v60-hero-main">
+        <div class="v60-hero-kicker">${escapeHtml(options.kicker)}</div>
+        <h1 class="v60-hero-title">${escapeHtml(options.title)}</h1>
+        <p class="v60-hero-sub">${escapeHtml(options.subtitle)}</p>
+        ${
+          options.metrics && options.metrics.length > 0
+            ? `
+          <div class="v60-hero-metrics">
+            ${options.metrics
+              .map(
+                (m) => `
+              <div class="v60-hero-metric">
+                <span class="v60-hero-metric-val">${escapeHtml(m.value)}</span>
+                <span class="v60-hero-metric-lbl">${escapeHtml(m.label)}</span>
+              </div>
+            `
+              )
+              .join('')}
+          </div>
+        `
+            : ''
+        }
+        ${options.actionsHtml ? `<div class="v60-hero-actions">${options.actionsHtml}</div>` : ''}
+      </div>
+      <div class="v60-hero-ring-wrap" aria-label="${escapeHtml(options.ringLabel)} ${escapeHtml(options.ringSub)}">
+        <svg class="v60-ring-svg" viewBox="0 0 96 96">
+          <circle class="v60-ring-track" cx="48" cy="48" r="${r}" />
+          <circle
+            class="v60-ring-fill"
+            cx="48"
+            cy="48"
+            r="${r}"
+            stroke-dasharray="${circumference.toFixed(2)}"
+            stroke-dashoffset="${dashOffset}"
+          />
+        </svg>
+        <div class="v60-ring-label">
+          <span class="v60-ring-val">${escapeHtml(options.ringLabel)}</span>
+          <span class="v60-ring-sub">${escapeHtml(options.ringSub)}</span>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
 function renderProfileTab(snapshot: ClientSnapshotState, accounts: Account[]): string {
   const filtered = accounts.filter((a) => a.platform === ui.platformFilter);
+  const connectedCount = filtered.filter((a) => a.connectionState === 'connected').length;
+  const connPct = filtered.length > 0 ? Math.round((connectedCount / filtered.length) * 100) : 0;
 
   return `
-    <div class="page-header">
-      <div>
-        <h1 class="page-title">Профиль</h1>
-        <p class="page-subtitle">Ваши подключённые мессенджеры и соцсети (${filtered.length}) · Вход в пару кликов</p>
-      </div>
-      <div class="page-actions">
+    ${renderV60Hero({
+      kicker: `Аккаунты · ${PLATFORMS[ui.platformFilter].name}`,
+      title: 'Профиль',
+      subtitle: `Ваши подключённые мессенджеры и соцсети (${filtered.length}) · Вход в пару кликов`,
+      metrics: [
+        { label: 'На площадке', value: String(filtered.length) },
+        { label: 'Подключено', value: String(connectedCount) },
+        { label: 'Всего аккаунтов', value: String(accounts.length) },
+      ],
+      actionsHtml: `
         <button class="btn official-login-btn" type="button" id="quick-official-login-btn">
           ${PLATFORM_ICONS[ui.platformFilter]}
           <span>Войти через ${escapeHtml(PLATFORMS[ui.platformFilter].name)}</span>
@@ -1240,8 +1312,11 @@ function renderProfileTab(snapshot: ClientSnapshotState, accounts: Account[]): s
           ${ICONS.plus}
           <span>Подключить аккаунт</span>
         </button>
-      </div>
-    </div>
+      `,
+      ringPercent: connPct,
+      ringLabel: `${connPct}%`,
+      ringSub: 'Онлайн',
+    })}
 
     ${renderDistributionBanner(snapshot, accounts.length)}
     ${renderOperatorParamsBanner(snapshot, accounts, snapshot.postCampaigns)}
@@ -1283,7 +1358,7 @@ function renderChatControlsAndCards(
         ? `
       <div class="connection-wizard-panel" style="margin-bottom:16px; --card-rgb: 110, 168, 214;">
         <div class="wizard-header-row">
-          <strong style="font-size:14px; color:#fff;">Новый собеседник</strong>
+          <strong style="font-size:14px; color:var(--text-primary);">Новый собеседник</strong>
           <button class="icon-square-btn" type="button" id="close-add-contact-btn" aria-label="Закрыть">✕</button>
         </div>
         <form id="add-contact-form" style="display:flex; flex-direction:column; gap:10px;">
@@ -1323,7 +1398,7 @@ function renderChatControlsAndCards(
         ? `
       <div class="connection-wizard-panel" style="margin-bottom:16px; --card-rgb: 201, 100, 122;">
         <div class="wizard-header-row">
-          <strong style="font-size:14px; color:#fff;">Симуляция входящего события (Дедупликация + ИИ-прогрев + Ротация ГС)</strong>
+          <strong style="font-size:14px; color:var(--text-primary);">Симуляция входящего события (Дедупликация + ИИ-прогрев + Ротация ГС)</strong>
           <button class="icon-square-btn" type="button" id="close-inbound-sim-btn" aria-label="Закрыть">✕</button>
         </div>
         <form id="inbound-sim-form" style="display:flex; flex-direction:column; gap:10px;">
@@ -1404,14 +1479,20 @@ function renderChatTab(snapshot: ClientSnapshotState, accounts: Account[], conta
       : byPlatform.filter((c) => c.warmupStatus === ui.chatWarmupFilter);
   const isAutomated = snapshot.session.role === 'worker_gl' || snapshot.session.role === 'girl';
   const manualOverride = snapshot.roleSettings.automatedWorker.manualOverridePausedAi;
+  const aiActiveChats = byPlatform.filter((c) => !c.aiPaused).length;
+  const aiChatPct = byPlatform.length > 0 ? Math.round((aiActiveChats / byPlatform.length) * 100) : 0;
 
   return `
-    <div class="page-header">
-      <div>
-        <h1 class="page-title">Общение</h1>
-        <p class="page-subtitle">Ролевая выборка диалогов, воронка прогрева и deep-link переходы (${filtered.length})</p>
-      </div>
-      <div class="page-actions">
+    ${renderV60Hero({
+      kicker: `Диалоги · ${PLATFORMS[ui.platformFilter].name}`,
+      title: 'Общение',
+      subtitle: `Ролевая выборка диалогов, воронка прогрева и deep-link переходы (${filtered.length})`,
+      metrics: [
+        { label: 'В выборке', value: String(filtered.length) },
+        { label: 'Автопилот ИИ', value: `${aiActiveChats}/${byPlatform.length}` },
+        { label: 'Режим', value: ui.chatViewMode === 'kanban' ? 'Воронка' : 'Сетка' },
+      ],
+      actionsHtml: `
         ${
           isAutomated
             ? `
@@ -1426,12 +1507,15 @@ function renderChatTab(snapshot: ClientSnapshotState, accounts: Account[], conta
           ${ICONS.plus}
           <span>Добавить контакт</span>
         </button>
-        <div class="segmented-group">
-          <button type="button" class="segmented-btn ${ui.chatViewMode === 'grid' ? 'is-active' : ''}" data-chat-view="grid" style="--card-rgb: 110, 168, 214;">Сетка</button>
-          <button type="button" class="segmented-btn ${ui.chatViewMode === 'kanban' ? 'is-active' : ''}" data-chat-view="kanban" style="--card-rgb: 201, 100, 122;">Воронка</button>
+        <div class="segmented-group" style="background:rgba(255,248,240,0.18); border-color:rgba(255,238,218,0.34);">
+          <button type="button" class="segmented-btn ${ui.chatViewMode === 'grid' ? 'is-active' : ''}" data-chat-view="grid" style="${ui.chatViewMode === 'grid' ? '' : 'color:#fff7ee;'}">Сетка</button>
+          <button type="button" class="segmented-btn ${ui.chatViewMode === 'kanban' ? 'is-active' : ''}" data-chat-view="kanban" style="${ui.chatViewMode === 'kanban' ? '' : 'color:#fff7ee;'}">Воронка</button>
         </div>
-      </div>
-    </div>
+      `,
+      ringPercent: aiChatPct,
+      ringLabel: `${aiChatPct}%`,
+      ringSub: 'Авто-ИИ',
+    })}
 
     ${renderDistributionBanner(snapshot, accounts.length)}
 
@@ -1452,38 +1536,42 @@ function renderTrafficTab(snapshot: ClientSnapshotState, accounts: Account[], co
     const { summary, workers } = report;
 
     return `
-      <div class="page-header">
-        <div>
-          <h1 class="page-title">${viewMode === 'ai_stability' ? 'Стабильность нейросетей и промпты воркеров' : 'Трафик по всем воркерам'}</h1>
-          <p class="page-subtitle">
-            ${
-              viewMode === 'ai_stability'
-                ? 'Uptime, задержки и проверка того, какие промпты характера и стиля общения привязаны к каждому воркеру'
-                : 'Слева — общая сводка и средние показатели команды · Справа — полосы воркеров с раскрытием полной статистики'
-            }
-          </p>
-        </div>
-        <div class="page-actions">
-          <div class="segmented-group">
-            <button type="button" class="segmented-btn ${viewMode === 'workers' ? 'is-active' : ''}" data-traffic-view="workers" style="--card-rgb: 217, 167, 90;">Трафик воркеров</button>
-            <button type="button" class="segmented-btn ${viewMode === 'ai_stability' ? 'is-active' : ''}" data-traffic-view="ai_stability" style="--card-rgb: 83, 184, 150;">Стабильность ИИ и промпты</button>
+      ${renderV60Hero({
+        kicker: `Аналитика · Период ${tr.period}`,
+        title: viewMode === 'ai_stability' ? 'Стабильность нейросетей и промпты воркеров' : 'Трафик по всем воркерам',
+        subtitle:
+          viewMode === 'ai_stability'
+            ? 'Uptime, задержки и проверка привязанных промптов характера и стиля общения по каждому воркеру'
+            : 'Слева — общая сводка и средние показатели команды · Справа — полосы воркеров с раскрытием полной статистики',
+        metrics: [
+          { label: 'Сообщений', value: String(summary.totalMessages) },
+          { label: 'Диалогов', value: String(summary.totalDialogs) },
+          { label: 'Кластер ИИ', value: `${aiReport.clusterUptimePercent}%` },
+        ],
+        actionsHtml: `
+          <div class="segmented-group" style="background:rgba(255,248,240,0.18); border-color:rgba(255,238,218,0.34);">
+            <button type="button" class="segmented-btn ${viewMode === 'workers' ? 'is-active' : ''}" data-traffic-view="workers" style="${viewMode === 'workers' ? '' : 'color:#fff7ee;'}">Трафик воркеров</button>
+            <button type="button" class="segmented-btn ${viewMode === 'ai_stability' ? 'is-active' : ''}" data-traffic-view="ai_stability" style="${viewMode === 'ai_stability' ? '' : 'color:#fff7ee;'}">Стабильность ИИ и промпты</button>
           </div>
           ${
             viewMode === 'workers'
               ? `
-            <div class="segmented-group">
+            <div class="segmented-group" style="background:rgba(255,248,240,0.18); border-color:rgba(255,238,218,0.34);">
               ${(['24h', '7d', '30d'] as const)
                 .map(
                   (p) =>
-                    `<button type="button" class="segmented-btn ${tr.period === p ? 'is-active' : ''}" data-traffic-period="${p}" style="--card-rgb: 110, 168, 214;">${p}</button>`
+                    `<button type="button" class="segmented-btn ${tr.period === p ? 'is-active' : ''}" data-traffic-period="${p}" style="${tr.period === p ? '' : 'color:#fff7ee;'}">${p}</button>`
                 )
                 .join('')}
             </div>
           `
               : ''
           }
-        </div>
-      </div>
+        `,
+        ringPercent: aiReport.clusterUptimePercent,
+        ringLabel: `${aiReport.clusterUptimePercent}%`,
+        ringSub: 'ИИ Uptime',
+      })}
 
       ${renderDistributionBanner(snapshot, accounts.length)}
 
@@ -1550,7 +1638,7 @@ function renderTrafficTab(snapshot: ClientSnapshotState, accounts: Account[], co
                           <div class="bio-avatar">${escapeHtml(entry.worker.name.slice(0, 2).toUpperCase())}</div>
                           <div>
                             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                              <strong style="font-size:14.5px; color:#fff;">${escapeHtml(entry.worker.name)}</strong>
+                              <strong style="font-size:14.5px; color:var(--text-primary);">${escapeHtml(entry.worker.name)}</strong>
                               <span class="bio-meta-line">${entry.stabilityPercent}% · ${escapeHtml(entry.providerModeLabel)}</span>
                             </div>
                             <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">
@@ -1635,7 +1723,7 @@ function renderTrafficTab(snapshot: ClientSnapshotState, accounts: Account[], co
 
             <div style="border-top:1px solid var(--border-subtle); padding-top:12px;">
               <div class="traffic-panel-head" style="margin-bottom:10px;">
-                <span style="font-size:13px; font-weight:700; color:#fff;">Суммарный трафик по площадкам</span>
+                <span style="font-size:13px; font-weight:700; color:var(--text-primary);">Суммарный трафик по площадкам</span>
                 <span style="font-size:11.5px; color:var(--text-muted);">${summary.byPlatform.length} каналов</span>
               </div>
               <div class="platform-share-list">
@@ -1711,7 +1799,7 @@ function renderTrafficTab(snapshot: ClientSnapshotState, accounts: Account[], co
                               <div class="bio-avatar">${escapeHtml(w.worker.name.slice(0, 2).toUpperCase())}</div>
                               <div>
                                 <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                                  <strong style="font-size:14.5px; color:#fff;">${escapeHtml(w.worker.name)}</strong>
+                                  <strong style="font-size:14.5px; color:var(--text-primary);">${escapeHtml(w.worker.name)}</strong>
                                   <span class="status-pill ${isOnline ? 'is-active' : 'is-busy'}">
                                     <span class="dot"></span>
                                     <span>${isOnline ? 'Онлайн' : 'В диалоге'}</span>
@@ -1724,8 +1812,8 @@ function renderTrafficTab(snapshot: ClientSnapshotState, accounts: Account[], co
                             </div>
 
                             <div class="worker-traffic-stats-inline">
-                              <span><strong style="color:#fff;">${w.messagesCount}</strong> сообщ.</span>
-                              <span><strong style="color:#fff;">${w.dialogsCount}</strong> диалогов</span>
+                              <span><strong style="color:var(--text-primary);">${w.messagesCount}</strong> сообщ.</span>
+                              <span><strong style="color:var(--text-primary);">${w.dialogsCount}</strong> диалогов</span>
                               <span style="color:var(--accent-mint); font-weight:700;">${escapeHtml(w.conversionRate)}</span>
                               <button
                                 class="btn ${isExpanded ? 'btn-cyan' : 'btn-outline'} btn-sm"
@@ -1776,7 +1864,7 @@ function renderTrafficTab(snapshot: ClientSnapshotState, accounts: Account[], co
 
                               <div class="worker-detail-split">
                                 <div class="traffic-avg-box" style="gap:10px;">
-                                  <span style="font-size:12.5px; font-weight:700; color:#fff;">Трафик воркера по площадкам</span>
+                                  <span style="font-size:12.5px; font-weight:700; color:var(--text-primary);">Трафик воркера по площадкам</span>
                                   ${
                                     w.byPlatform.length === 0
                                       ? `<span style="font-size:12px; color:var(--text-muted);">Нет назначенных аккаунтов.</span>`
@@ -1801,7 +1889,7 @@ function renderTrafficTab(snapshot: ClientSnapshotState, accounts: Account[], co
                                 </div>
 
                                 <div class="traffic-avg-box" style="gap:8px;">
-                                  <span style="font-size:12.5px; font-weight:700; color:#fff;">Почасовая активность воркера</span>
+                                  <span style="font-size:12.5px; font-weight:700; color:var(--text-primary);">Почасовая активность воркера</span>
                                   <div class="hourly-chart" style="height:126px; padding-top:4px;">
                                     ${w.hourly
                                       .map(
@@ -1842,23 +1930,31 @@ function renderTrafficTab(snapshot: ClientSnapshotState, accounts: Account[], co
     `;
   }
 
+  const convNumeric = Number.parseFloat(tr.conversionRate) || 68;
   return `
-    <div class="page-header">
-      <div>
-        <h1 class="page-title">Трафик</h1>
-        <p class="page-subtitle">Синхронизированная аналитика дистрибуции и переливов по ролям</p>
-      </div>
-      <div class="page-actions">
-        <div class="segmented-group">
+    ${renderV60Hero({
+      kicker: `Аналитика · Период ${tr.period}`,
+      title: 'Трафик',
+      subtitle: 'Синхронизированная аналитика дистрибуции и переливов по ролям',
+      metrics: [
+        { label: 'Сообщений', value: String(tr.totalMessages) },
+        { label: 'Диалогов', value: String(contacts.length) },
+        { label: 'Ср. ответ', value: tr.avgReplyTime },
+      ],
+      actionsHtml: `
+        <div class="segmented-group" style="background:rgba(255,248,240,0.18); border-color:rgba(255,238,218,0.34);">
           ${(['24h', '7d', '30d'] as const)
             .map(
               (p) =>
-                `<button type="button" class="segmented-btn ${tr.period === p ? 'is-active' : ''}" data-traffic-period="${p}" style="--card-rgb: 110, 168, 214;">${p}</button>`
+                `<button type="button" class="segmented-btn ${tr.period === p ? 'is-active' : ''}" data-traffic-period="${p}" style="${tr.period === p ? '' : 'color:#fff7ee;'}">${p}</button>`
             )
             .join('')}
         </div>
-      </div>
-    </div>
+      `,
+      ringPercent: Math.min(100, Math.round(convNumeric)),
+      ringLabel: isOperator ? `${contacts.length}` : tr.conversionRate,
+      ringSub: isOperator ? 'Чатов' : 'Конверсия',
+    })}
 
     ${renderDistributionBanner(snapshot, accounts.length)}
 
@@ -1976,23 +2072,34 @@ function renderMediaTab(
   const timerLabel = formatMediaDuration(ui.recordedElapsedMs);
   const waveHeights = [28, 52, 74, 42, 86, 62, 34, 78, 92, 54, 68, 38, 82, 48, 64, 30, 56, 40];
 
+  const mediaVoiceCount = snapshot.mediaItems.filter((m) => m.type === 'voice').length;
+  const mediaCircleCount = snapshot.mediaItems.filter((m) => m.type === 'circle').length;
+  const mediaReadyPct = snapshot.mediaItems.length > 0 ? Math.min(100, Math.round((snapshot.mediaItems.length / 8) * 100)) : 0;
+
   return `
     ${
       embedded
         ? ''
         : `
-      <div class="page-header">
-        <div>
-          <h1 class="page-title">База</h1>
-          <p class="page-subtitle">Студия записи ГС и кружков с микрофона/камеры прямо в приложении, хранение локально и анти-повтор (${snapshot.mediaItems.length})</p>
-        </div>
-        <div class="page-actions">
+      ${renderV60Hero({
+        kicker: `Медиатека · ${snapshot.mediaCategories.length} категории`,
+        title: 'База',
+        subtitle: `Студия записи ГС и кружков с микрофона/камеры прямо в приложении, хранение локально и анти-повтор (${snapshot.mediaItems.length})`,
+        metrics: [
+          { label: 'Всего файлов', value: String(snapshot.mediaItems.length) },
+          { label: 'Голосовые ГС', value: String(mediaVoiceCount) },
+          { label: 'Видео-кружки', value: String(mediaCircleCount) },
+        ],
+        actionsHtml: `
           <button class="btn btn-primary btn-sm" type="button" id="toggle-add-media-btn">
             ${ICONS.plus}
             <span>${ui.mediaFormOpen ? 'Скрыть студию' : 'Записать ГС / Кружок'}</span>
           </button>
-        </div>
-      </div>
+        `,
+        ringPercent: mediaReadyPct,
+        ringLabel: `${snapshot.mediaItems.length}`,
+        ringSub: 'Записей',
+      })}
 
       ${renderDistributionBanner(snapshot, accounts.length)}
     `
@@ -2004,7 +2111,7 @@ function renderMediaTab(
       <div class="connection-wizard-panel" style="margin-bottom:16px; --card-rgb: 148, 163, 184;">
         <div class="wizard-header-row">
           <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-            <strong style="font-size:14.5px; color:#fff;">Студия записи ГС и видео-кружков</strong>
+            <strong style="font-size:14.5px; color:var(--text-primary);">Студия записи ГС и видео-кружков</strong>
             ${
               ui.isRecording
                 ? `<span class="rec-badge-live"><span class="rec-dot-pulse"></span><span>${ui.isRecordPaused ? 'ПАУЗА' : 'ЗАПИСЬ'} · ${timerLabel}</span></span>`
@@ -2032,7 +2139,7 @@ function renderMediaTab(
           <label class="media-dropzone" id="media-dropzone" style="margin-bottom:4px;">
             <span class="media-dropzone-icon">${ICONS.plus}</span>
             <span style="flex:1;">
-              <strong style="color:#fff; display:block;">Перетащите аудио или видео сюда</strong>
+              <strong style="color:var(--text-primary); display:block;">Перетащите аудио или видео сюда</strong>
               <span style="font-size:11.5px; color:var(--text-muted);">Поддерживаются MP3, OGG, WAV, WEBM, MP4 — определим тип автоматически</span>
             </span>
             <span class="btn btn-outline btn-sm">Выбрать файл</span>
@@ -2248,7 +2355,7 @@ function renderMediaTab(
           ? `
         <div style="margin-top:10px; font-size:12.5px; color:var(--text-secondary);">
           Статус: <strong style="color:var(--accent-gold);">${escapeHtml(WARMUP_META[ui.mediaSimResult.warmupStatus].label)}</strong> ·
-          Выбран файл: <strong style="color:#fff;">${escapeHtml(ui.mediaSimResult.mediaTitle || 'Подходящих не осталось (anti-repeat)')}</strong> ·
+          Выбран файл: <strong style="color:var(--text-primary);">${escapeHtml(ui.mediaSimResult.mediaTitle || 'Подходящих не осталось (anti-repeat)')}</strong> ·
           ${escapeHtml(ui.mediaSimResult.reason)}
         </div>
       `
@@ -2368,7 +2475,7 @@ function renderPostsWorkspace(accounts: Account[], postCampaigns: PostCampaignIt
         ? `
       <div class="connection-wizard-panel" style="margin-bottom:16px; --card-rgb: 217, 167, 90;">
         <div class="wizard-header-row">
-          <strong style="font-size:14.5px; color:#fff;">Выставить пост или рекламу</strong>
+          <strong style="font-size:14.5px; color:var(--text-primary);">Выставить пост или рекламу</strong>
           <button class="icon-square-btn" type="button" id="close-add-post-btn" aria-label="Закрыть">✕</button>
         </div>
         <form id="add-post-form" style="display:flex; flex-direction:column; gap:10px;">
@@ -2506,19 +2613,29 @@ function renderPostsTab(
   const byPlat = postCampaigns.filter((p) => p.platform === ui.platformFilter);
   const visible = byPlat.length > 0 ? byPlat : postCampaigns;
 
+  const publishedCount = visible.filter((p) => p.moderationStatus === 'approved').length;
+  const pubPct = visible.length > 0 ? Math.round((publishedCount / visible.length) * 100) : 100;
+
   return `
-    <div class="page-header">
-      <div>
-        <h1 class="page-title">Посты и реклама</h1>
-        <p class="page-subtitle">Публикация постов и рекламных кампаний через подключённые аккаунты (${visible.length})</p>
-      </div>
-      <div class="page-actions">
+    ${renderV60Hero({
+      kicker: `Кампании · ${PLATFORMS[ui.platformFilter].name}`,
+      title: 'Посты и реклама',
+      subtitle: `Публикация постов и рекламных кампаний через подключённые аккаунты (${visible.length})`,
+      metrics: [
+        { label: 'Кампаний', value: String(visible.length) },
+        { label: 'Одобрено', value: String(publishedCount) },
+        { label: 'Аккаунтов', value: String(accounts.length) },
+      ],
+      actionsHtml: `
         <button class="btn btn-primary btn-sm" type="button" id="toggle-add-post-btn">
           ${ICONS.plus}
           <span>${ui.postFormOpen ? 'Скрыть форму' : 'Выставить пост / рекламу'}</span>
         </button>
-      </div>
-    </div>
+      `,
+      ringPercent: pubPct,
+      ringLabel: `${pubPct}%`,
+      ringSub: 'Одобрено',
+    })}
 
     ${renderDistributionBanner(snapshot, accounts.length)}
     ${renderOperatorParamsBanner(snapshot, accounts, postCampaigns)}
@@ -2539,15 +2656,22 @@ function renderSettingsTab(snapshot: ClientSnapshotState): string {
   const rs = snapshot.roleSettings;
 
   return `
-      <div class="page-header">
-        <div>
-          <h1 class="page-title">Настройки · ${escapeHtml(ROLE_LABELS[role])}</h1>
-          <p class="page-subtitle">Права 5 ролей (Техадмин → Админ → Воркер гл / Девушки → Воркер) и параметры вашей роли</p>
-        </div>
-        <div class="page-actions">
+      ${renderV60Hero({
+        kicker: 'Доступы и параметры',
+        title: `Настройки · ${ROLE_LABELS[role]}`,
+        subtitle: 'Права 5 ролей (Техадмин → Админ → Воркер гл / Девушки → Воркер) и параметры вашей роли',
+        metrics: [
+          { label: 'Текущая роль', value: ROLE_LABELS[role] },
+          { label: 'Исполнитель', value: snapshot.session.displayName },
+          { label: 'Аккаунтов в доступе', value: String(assigned.size || snapshot.accounts.length) },
+        ],
+        actionsHtml: `
           <button class="btn btn-danger-ghost" type="button" id="settings-reset-btn">Сбросить демо-данные</button>
-        </div>
-      </div>
+        `,
+        ringPercent: 100,
+        ringLabel: '5 ролей',
+        ringSub: 'Матрица',
+      })}
 
       <div class="account-grid">
         <div class="account-card" style="--acc-rgb: 217, 167, 90;">
@@ -2636,7 +2760,7 @@ function renderSettingsTab(snapshot: ClientSnapshotState): string {
                 <input type="checkbox" id="rs-tech-audit" ${rs.techAdmin.autoPromptAudit ? 'checked' : ''} />
                 <span>Авто-аудит стабильности промптов и задержек каждые 15 мин</span>
               </label>
-              <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; color:#fca5a5;">
+              <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--accent-red);">
                 <input type="checkbox" id="rs-tech-killswitch" ${rs.techAdmin.automationPaused ? 'checked' : ''} />
                 <span>СТОП-КРАН: глобальная пауза автоответов ИИ и постинга</span>
               </label>
@@ -2836,7 +2960,7 @@ function renderSettingsTab(snapshot: ClientSnapshotState): string {
                 <div style="display:flex; align-items:center; gap:10px; min-width:200px;">
                   <span>${PLATFORM_ICONS[entry.platform]}</span>
                   <div>
-                    <strong style="color:#fff; font-size:13px;">${escapeHtml(entry.name)}</strong>
+                    <strong style="color:var(--text-primary); font-size:13px;">${escapeHtml(entry.name)}</strong>
                     <div style="font-size:11.5px; color:var(--text-muted);">
                       ${
                         entry.configured
@@ -2884,12 +3008,17 @@ function renderTechAdminTab(snapshot: ClientSnapshotState): string {
       : snapshot.auditLog.filter((a) => a.actorRole === ui.auditRoleFilter);
 
   return `
-    <div class="page-header">
-      <div>
-        <h1 class="page-title">Панель Техадмина · Главный контроль</h1>
-        <p class="page-subtitle">Команда, ключи ролей, пул прокси, стоп-кран, песочница ИИ, аудит-лог и JSON-бэкап</p>
-      </div>
-      <div class="page-actions">
+    ${renderV60Hero({
+      kicker: 'FAPMEN CONTROL CENTER · V60',
+      title: 'Панель Техадмина · Главный контроль',
+      subtitle: 'Команда, ключи ролей, пул прокси, стоп-кран, песочница ИИ, аудит-лог и JSON-бэкап',
+      metrics: [
+        { label: 'Админов', value: String(adminViews.length) },
+        { label: 'Воркеров', value: `${snapshot.teamWorkers.length + snapshot.workerGlSeats.length + snapshot.girlSeats.length}` },
+        { label: 'Пул прокси', value: `${healthyProxies}/${snapshot.proxyPool.length}` },
+        { label: 'Задержка ИИ', value: `${stability.avgLatencyMs} мс` },
+      ],
+      actionsHtml: `
         <button class="btn ${killPaused ? 'btn-cyan' : 'btn-danger-ghost'} btn-sm" type="button" id="tech-killswitch-btn">
           <span>${killPaused ? 'Снять СТОП-КРАН' : 'СТОП-КРАН (Пауза ИИ и постов)'}</span>
         </button>
@@ -2901,8 +3030,11 @@ function renderTechAdminTab(snapshot: ClientSnapshotState): string {
           ${ICONS.key}
           <span>${ui.aiProviderOpen ? 'Скрыть AI API' : `Настроить AI API (${snapshot.aiProvider.enabled && snapshot.aiProvider.hasApiKey ? escapeHtml(snapshot.aiProvider.model) : 'локально'})`}</span>
         </button>
-      </div>
-    </div>
+      `,
+      ringPercent: stability.clusterUptimePercent,
+      ringLabel: `${stability.clusterUptimePercent}%`,
+      ringSub: 'ИИ Кластер',
+    })}
 
     ${renderDistributionBanner(snapshot, snapshot.accounts.length)}
 
@@ -2920,7 +3052,7 @@ function renderTechAdminTab(snapshot: ClientSnapshotState): string {
         ? `
       <div class="connection-wizard-panel" style="margin-bottom:16px; --card-rgb: 83, 184, 150;">
         <div class="wizard-header-row">
-          <strong style="font-size:14.5px; color:#fff;">Новый Админ смены</strong>
+          <strong style="font-size:14.5px; color:var(--text-primary);">Новый Админ смены</strong>
           <button class="icon-square-btn" type="button" id="close-add-admin-btn" aria-label="Закрыть">✕</button>
         </div>
         <form id="add-admin-seat-form" style="display:flex; flex-direction:column; gap:10px;">
@@ -2979,7 +3111,7 @@ function renderTechAdminTab(snapshot: ClientSnapshotState): string {
                   <div class="account-summary-row" style="padding:8px 10px; border:1px solid var(--border-subtle); border-radius:var(--radius-sm);">
                     <div style="min-width:0; flex:1;">
                       <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                        <strong style="color:#fff; font-size:12.5px;">${escapeHtml(px.label)}</strong>
+                        <strong style="color:var(--text-primary); font-size:12.5px;">${escapeHtml(px.label)}</strong>
                         <span class="bio-meta-line">${px.latencyMs > 0 ? `${px.latencyMs} мс` : 'offline'} · ${boundAcc ? `Занят: ${escapeHtml(boundAcc.name)}` : 'Свободен'}</span>
                       </div>
                       <div class="is-mono" style="font-size:11px; color:var(--text-muted); margin-top:2px; word-break:break-all;">${escapeHtml(px.url)}</div>
@@ -3021,7 +3153,7 @@ function renderTechAdminTab(snapshot: ClientSnapshotState): string {
                 <div style="min-width:0; flex:1;">
                   <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                     <span class="bio-meta-line">${escapeHtml(ROLE_LABELS[k.role])}</span>
-                    <strong style="color:#fff; font-size:12.5px;">${escapeHtml(k.label)}</strong>
+                    <strong style="color:var(--text-primary); font-size:12.5px;">${escapeHtml(k.label)}</strong>
                     <span class="status-pill ${k.active ? 'is-active' : 'is-bad'}" style="font-size:10.5px;"><span>${k.active ? 'Активен' : 'Отозван'}</span></span>
                   </div>
                   <div class="is-mono" style="font-size:11.5px; color:var(--accent-cyan); margin-top:3px;">${escapeHtml(k.token)}</div>
@@ -3076,7 +3208,7 @@ function renderTechAdminTab(snapshot: ClientSnapshotState): string {
                       : `<span class="status-pill is-active">Стоп-слова: чисто</span>`
                   }
                 </div>
-                <div class="ai-persona-text" style="color:#fff;">${escapeHtml(ui.sandboxResult.reply)}</div>
+                <div class="ai-persona-text" style="color:var(--text-primary);">${escapeHtml(ui.sandboxResult.reply)}</div>
               </div>
             `
                 : ''
@@ -3103,7 +3235,7 @@ function renderTechAdminTab(snapshot: ClientSnapshotState): string {
                       (pv) => `
                   <div class="account-summary-row" style="padding:8px 10px; border:1px solid var(--border-subtle); border-radius:var(--radius-sm); align-items:flex-start;">
                     <div style="min-width:0; flex:1;">
-                      <strong style="color:#fff; font-size:12.5px;">${escapeHtml(pv.workerName)}</strong>
+                      <strong style="color:var(--text-primary); font-size:12.5px;">${escapeHtml(pv.workerName)}</strong>
                       <span style="font-size:11px; color:var(--text-muted); margin-left:6px;">(${escapeHtml(pv.savedBy)})</span>
                       <div style="font-size:11.5px; color:var(--text-secondary); margin-top:3px;">${escapeHtml(pv.systemPrompt)}</div>
                     </div>
@@ -3143,7 +3275,7 @@ function renderTechAdminTab(snapshot: ClientSnapshotState): string {
               <div class="account-summary-row" style="padding:7px 10px; border:1px solid var(--border-subtle); border-radius:var(--radius-sm);">
                 <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                   <span class="bio-meta-line">${escapeHtml(ROLE_LABELS[entry.actorRole])}</span>
-                  <strong style="color:#fff; font-size:12.5px;">${escapeHtml(entry.actorName)}</strong>
+                  <strong style="color:var(--text-primary); font-size:12.5px;">${escapeHtml(entry.actorName)}</strong>
                   <span style="font-size:12px; color:var(--text-secondary);">${escapeHtml(entry.action)}</span>
                 </div>
                 <span class="bio-meta-line">${escapeHtml(entry.target)}</span>
@@ -3173,26 +3305,46 @@ function renderTechAdminTab(snapshot: ClientSnapshotState): string {
       </div>
     `
             : `
-    <div class="kpi-grid">
-      <div class="kpi-card" style="--kpi-rgb: 83, 184, 150;">
-        <span class="kpi-label">Админов</span>
-        <span class="kpi-value">${adminViews.length}</span>
-        <span class="kpi-trend">Смены и аудит решений</span>
+    <div class="v60-bento-top">
+      <div class="v60-bento-panel">
+        <div class="traffic-panel-head">
+          <span class="traffic-panel-title">Сводка команды и ИИ-инфраструктуры</span>
+          <span class="badge-pill-green">${killPaused ? 'На паузе' : 'Штатный режим'}</span>
+        </div>
+        <div class="v60-bento-kpis">
+          <div class="v60-bento-stat">
+            <span class="v60-bento-stat-lbl">Админов в смене</span>
+            <span class="v60-bento-stat-val">${adminViews.length}</span>
+            <span class="v60-bento-stat-sub">Смены и аудит решений</span>
+          </div>
+          <div class="v60-bento-stat">
+            <span class="v60-bento-stat-lbl">Воркеров в работе</span>
+            <span class="v60-bento-stat-val">${snapshot.teamWorkers.length}</span>
+            <span class="v60-bento-stat-sub">${snapshot.teamWorkers.filter((w) => w.status === 'online').length} онлайн сейчас</span>
+          </div>
+          <div class="v60-bento-stat">
+            <span class="v60-bento-stat-lbl">Кластер ИИ</span>
+            <span class="v60-bento-stat-val" style="color:var(--accent-mint);">${stability.clusterUptimePercent}%</span>
+            <span class="v60-bento-stat-sub">Задержка ~${stability.avgLatencyMs} мс</span>
+          </div>
+        </div>
       </div>
-      <div class="kpi-card" style="--kpi-rgb: 217, 167, 90;">
-        <span class="kpi-label">Воркеров в работе</span>
-        <span class="kpi-value">${snapshot.teamWorkers.length}</span>
-        <span class="kpi-trend">${snapshot.teamWorkers.filter((w) => w.status === 'online').length} онлайн сейчас</span>
-      </div>
-      <div class="kpi-card" style="--kpi-rgb: 110, 168, 214;">
-        <span class="kpi-label">Пул прокси</span>
-        <span class="kpi-value">${healthyProxies}/${snapshot.proxyPool.length}</span>
-        <span class="kpi-trend">Свободно: ${snapshot.proxyPool.filter((p) => !p.assignedAccountId).length}</span>
-      </div>
-      <div class="kpi-card" style="--kpi-rgb: 148, 163, 184;">
-        <span class="kpi-label">Стабильность кластера ИИ</span>
-        <span class="kpi-value" style="color:var(--accent-mint);">${stability.clusterUptimePercent}%</span>
-        <span class="kpi-trend">Средняя задержка: ${stability.avgLatencyMs} мс</span>
+
+      <div class="v60-accent-card">
+        <div class="v60-accent-head">
+          <span class="v60-accent-title">Активность сети</span>
+          <span class="v60-accent-num">${healthyProxies}/${snapshot.proxyPool.length}</span>
+        </div>
+        <div class="v60-accent-bars">
+          <div class="v60-accent-bar-row">
+            <span>Прокси активны (${snapshot.proxyPool.length > 0 ? Math.round((healthyProxies / snapshot.proxyPool.length) * 100) : 0}%) · свободно ${snapshot.proxyPool.filter((p) => !p.assignedAccountId).length}</span>
+            <div class="v60-accent-bar-track"><div class="v60-accent-bar-fill" style="width:${snapshot.proxyPool.length > 0 ? Math.round((healthyProxies / snapshot.proxyPool.length) * 100) : 0}%;"></div></div>
+          </div>
+          <div class="v60-accent-bar-row">
+            <span>Обычные воркеры онлайн (${snapshot.teamWorkers.length > 0 ? Math.round((snapshot.teamWorkers.filter((w) => w.status === 'online').length / snapshot.teamWorkers.length) * 100) : 0}%)</span>
+            <div class="v60-accent-bar-track"><div class="v60-accent-bar-fill" style="width:${snapshot.teamWorkers.length > 0 ? Math.round((snapshot.teamWorkers.filter((w) => w.status === 'online').length / snapshot.teamWorkers.length) * 100) : 0}%;"></div></div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -3284,7 +3436,7 @@ function renderTechAdminTab(snapshot: ClientSnapshotState): string {
                             return `
                           <div class="account-summary-row" style="padding:8px 0; border-bottom:1px solid var(--border-subtle);">
                             <div>
-                              <strong style="color:#fff; font-size:13px;">${escapeHtml(sv.worker.name)}</strong>
+                              <strong style="color:var(--text-primary); font-size:13px;">${escapeHtml(sv.worker.name)}</strong>
                               <span class="bio-meta-line" style="margin-left:6px;">${escapeHtml(seatMeta.label)}</span>
                               <div style="font-size:11.5px; color:var(--text-muted);">${sv.accounts.length} акк. · ${sv.contacts.length} чатов · ИИ: ${escapeHtml(sv.aiWorker?.name || '—')}</div>
                             </div>
@@ -3547,19 +3699,29 @@ function renderTeamRosterTab(
     a.connectionState === 'disconnected'
   );
 
+  const onlineSeatCount = seatList.filter((w) => w.status === 'online').length;
+  const seatPct = seatList.length > 0 ? Math.round((onlineSeatCount / seatList.length) * 100) : 0;
+
   return `
-    <div class="page-header">
-      <div>
-        <h1 class="page-title">${escapeHtml(meta.title)}</h1>
-        <p class="page-subtitle">${escapeHtml(meta.subtitle)}</p>
-      </div>
-      <div class="page-actions">
+    ${renderV60Hero({
+      kicker: `Команда · ${meta.kpiLabel}`,
+      title: meta.title,
+      subtitle: meta.subtitle,
+      metrics: [
+        { label: meta.kpiLabel, value: String(seatList.length) },
+        { label: 'На линии', value: String(onlineSeatCount) },
+        { label: 'Проблемы акк.', value: String(brokenWorkerAccounts.length) },
+      ],
+      actionsHtml: `
         <button class="btn btn-primary btn-sm" type="button" id="toggle-add-team-worker-btn">
           ${ICONS.plus}
           <span>${ui.teamWorkerFormOpen ? 'Закрыть форму' : meta.addBtn}</span>
         </button>
-      </div>
-    </div>
+      `,
+      ringPercent: seatPct,
+      ringLabel: `${seatPct}%`,
+      ringSub: 'Онлайн',
+    })}
 
     ${renderDistributionBanner(snapshot, snapshot.accounts.length)}
 
@@ -3601,7 +3763,7 @@ function renderTeamRosterTab(
               (p) => `
             <div class="account-summary-row" style="padding:8px 10px; border:1px solid var(--border-subtle); border-radius:var(--radius-sm);">
               <div style="min-width:0; flex:1;">
-                <strong style="color:#fff; font-size:12.5px;">${escapeHtml(p.title)}</strong>
+                <strong style="color:var(--text-primary); font-size:12.5px;">${escapeHtml(p.title)}</strong>
                 <span class="bio-meta-line" style="margin-left:6px;">${escapeHtml(p.authorName || 'Воркер')} · ${escapeHtml(PLATFORMS[p.platform].name)}</span>
                 <div style="font-size:11.5px; color:var(--text-secondary); margin-top:2px;">${escapeHtml(p.text)}</div>
               </div>
@@ -3673,7 +3835,7 @@ function renderTeamRosterTab(
         ? `
       <div class="connection-wizard-panel" style="margin-bottom:16px; --card-rgb: ${meta.cardRgb};">
         <div class="wizard-header-row">
-          <strong style="font-size:14.5px; color:#fff;">${escapeHtml(meta.formTitle)}</strong>
+          <strong style="font-size:14.5px; color:var(--text-primary);">${escapeHtml(meta.formTitle)}</strong>
           <button class="icon-square-btn" type="button" id="close-add-team-worker-btn" aria-label="Закрыть">✕</button>
         </div>
         <form id="add-team-worker-form" data-roster-kind="${rosterKind}" style="display:flex; flex-direction:column; gap:10px;">
@@ -4086,7 +4248,7 @@ function renderAiProviderFormPanel(snapshot: ClientSnapshotState): string {
       <div class="connection-wizard-panel" style="margin-bottom:16px; --card-rgb: 110, 168, 214;">
         <div class="wizard-header-row">
           <div>
-            <strong style="font-size:14.5px; color:#fff;">Подключение нейросети по API (OpenAI-compatible)</strong>
+            <strong style="font-size:14.5px; color:var(--text-primary);">Подключение нейросети по API (OpenAI-compatible)</strong>
             <p style="font-size:12px; color:var(--text-muted); margin-top:3px;">
               Поддерживается OpenAI, OpenRouter, Groq, локальный Ollama/LM Studio. Если API выключен — работает локальная персона для всех чатов.
             </p>
@@ -4122,7 +4284,7 @@ function renderAiProviderFormPanel(snapshot: ClientSnapshotState): string {
               <label class="field-label" for="ai-prov-temp">Креативность (temperature: ${provider.temperature})</label>
               <input class="widget-input is-mono" type="number" min="0" max="2" step="0.1" id="ai-prov-temp" value="${provider.temperature}" />
             </div>
-            <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; color:#a7d7c5; margin-top:14px;">
+            <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--accent-mint); font-weight:600; margin-top:14px;">
               <input type="checkbox" id="ai-prov-enabled" ${provider.enabled ? 'checked' : ''} />
               <span>Отправлять ответы во все чаты через внешний AI API</span>
             </label>
@@ -4150,7 +4312,7 @@ function renderAiWorkerFormPanel(
   return `
       <div class="connection-wizard-panel" style="margin-bottom:16px; --card-rgb: 148, 163, 184;">
         <div class="wizard-header-row">
-          <strong style="font-size:14.5px; color:#fff;">Настройка характера, стиля и промпта нейросети: ${escapeHtml(editingWorker.name)}</strong>
+          <strong style="font-size:14.5px; color:var(--text-primary);">Настройка характера, стиля и промпта нейросети: ${escapeHtml(editingWorker.name)}</strong>
           <button class="icon-square-btn" type="button" id="close-worker-form-btn" aria-label="Закрыть">✕</button>
         </div>
         <form id="ai-worker-form" style="display:flex; flex-direction:column; gap:10px;">
@@ -4244,17 +4406,22 @@ function renderAiChatTab(
     'Покажи свой стиль общения во всех чатах',
   ];
 
+  const aiDistPct = contacts.length > 0 ? Math.round((activeChatsCount / contacts.length) * 100) : 0;
   return `
     ${
       embedded
         ? ''
         : `
-      <div class="page-header">
-        <div>
-          <h1 class="page-title">Нейросеть · Распределение по чатам</h1>
-          <p class="page-subtitle">Общение полностью распределяется на все подключённые чаты (${activeChatsCount}/${contacts.length} активно) · Подключение через API</p>
-        </div>
-        <div class="page-actions">
+      ${renderV60Hero({
+        kicker: `ИИ-ассистент · ${apiReady ? provider.model : 'Локальный движок'}`,
+        title: 'Нейросеть · Распределение по чатам',
+        subtitle: `Общение полностью распределяется на все подключённые чаты (${activeChatsCount}/${contacts.length} активно) · Подключение через API`,
+        metrics: [
+          { label: 'Активно в чатах', value: `${activeChatsCount}/${contacts.length}` },
+          { label: 'Пауза', value: String(pausedChatsCount) },
+          { label: 'Персона', value: primaryWorker ? primaryWorker.name : '—' },
+        ],
+        actionsHtml: `
           ${
             isTechAdmin
               ? `
@@ -4274,8 +4441,11 @@ function renderAiChatTab(
           `
               : ''
           }
-        </div>
-      </div>
+        `,
+        ringPercent: aiDistPct,
+        ringLabel: `${aiDistPct}%`,
+        ringSub: 'Чатов',
+      })}
 
       ${renderDistributionBanner(snapshot, accounts.length)}
     `
@@ -4289,12 +4459,12 @@ function renderAiChatTab(
       <aside class="ai-workers-sidebar">
         <div class="ai-workers-panel">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-            <strong style="font-size:13.5px; color:#fff;">Все чаты (${contacts.length})</strong>
+            <strong style="font-size:13.5px; color:var(--text-primary);">Все чаты (${contacts.length})</strong>
             <span class="bio-meta-line">${activeChatsCount} авто</span>
           </div>
 
           <button type="button" class="ai-worker-item ${activeContact === null ? 'is-active' : ''}" data-select-ai-contact="">
-            <span class="ai-worker-avatar" style="background:#323c4e;">${ICONS.chat}</span>
+            <span class="ai-worker-avatar" style="background:var(--accent-espresso); color:#fff7ee;">${ICONS.chat}</span>
             <span class="ai-worker-meta">
               <span class="ai-worker-name" style="display:block;">Все чаты (общее распределение)</span>
               <span class="ai-worker-role" style="display:block;">Активно в ${activeChatsCount} из ${contacts.length} диалогов</span>
@@ -4337,7 +4507,7 @@ function renderAiChatTab(
             ? `
           <div class="ai-workers-panel">
             <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-              <strong style="font-size:13.5px; color:#fff;">Характер ИИ для всех чатов</strong>
+              <strong style="font-size:13.5px; color:var(--text-primary);">Характер ИИ для всех чатов</strong>
               ${
                 isOwnerLocked
                   ? `<span class="bio-meta-line">Только чтение</span>`
@@ -4371,9 +4541,9 @@ function renderAiChatTab(
             ? `
           <div class="ai-chat-header">
             <div style="display:flex; align-items:center; gap:11px; min-width:0;">
-              <span class="ai-worker-avatar" style="background:#323c4e;">${activeContact ? escapeHtml(activeContact.displayName.slice(0, 2).toUpperCase()) : ICONS.brain}</span>
+              <span class="ai-worker-avatar" style="background:var(--accent-espresso); color:#fff7ee;">${activeContact ? escapeHtml(activeContact.displayName.slice(0, 2).toUpperCase()) : ICONS['ai-chat']}</span>
               <div style="min-width:0;">
-                <strong style="font-size:15px; color:#fff; display:block;">
+                <strong style="font-size:15px; color:var(--text-primary); display:block;">
                   ${activeContact ? `${escapeHtml(activeContact.displayName)} · ${escapeHtml(PLATFORMS[activeContact.platform].name)}` : `Нейросеть (${escapeHtml(primaryWorker.name)})`}
                 </strong>
                 <span style="font-size:12px; color:var(--text-muted); display:block;">
@@ -4505,16 +4675,16 @@ function renderSidebarQuickActions(snapshot: ClientSnapshotState): string {
   if (role === 'tech_admin') {
     return `
       <div class="sb-quick-actions">
-        <button class="nav-item is-primary-pill" type="button" id="sb-quick-connect-btn">
+        <button class="nav-item is-primary-pill" type="button" id="sb-quick-connect-btn" data-tooltip="Подключить аккаунт">
           <span class="nav-item-icon">${ICONS.plus}</span>
           <span class="nav-item-label">Подключить аккаунт</span>
         </button>
-        <button class="nav-item" type="button" id="sb-quick-posts-btn">
+        <button class="nav-item" type="button" id="sb-quick-posts-btn" data-tooltip="Посты / Реклама">
           <span class="nav-item-icon">${ICONS.posts}</span>
           <span class="nav-item-label">Посты / Реклама</span>
           <span class="nav-item-meta"><span class="nav-count-pill">${snapshot.postCampaigns.length}</span></span>
         </button>
-        <button class="nav-item" type="button" id="sb-quick-proxy-btn">
+        <button class="nav-item" type="button" id="sb-quick-proxy-btn" data-tooltip="Пул прокси">
           <span class="nav-item-icon">${ICONS.link}</span>
           <span class="nav-item-label">Пул прокси</span>
           <span class="nav-item-meta"><span class="nav-count-pill">${healthyProxies}/${snapshot.proxyPool.length}</span></span>
@@ -4526,16 +4696,16 @@ function renderSidebarQuickActions(snapshot: ClientSnapshotState): string {
   if (role === 'owner') {
     return `
       <div class="sb-quick-actions">
-        <button class="nav-item is-primary-pill" type="button" id="sb-quick-connect-btn">
+        <button class="nav-item is-primary-pill" type="button" id="sb-quick-connect-btn" data-tooltip="Подключить аккаунт">
           <span class="nav-item-icon">${ICONS.plus}</span>
           <span class="nav-item-label">Подключить аккаунт</span>
         </button>
-        <button class="nav-item" type="button" id="sb-quick-mod-btn">
+        <button class="nav-item" type="button" id="sb-quick-mod-btn" data-tooltip="Модерация постов">
           <span class="nav-item-icon">${ICONS.posts}</span>
           <span class="nav-item-label">Модерация постов</span>
           ${pendingPosts > 0 ? `<span class="nav-item-meta"><span class="nav-count-pill">${pendingPosts}</span></span>` : ''}
         </button>
-        <button class="nav-item" type="button" id="sb-quick-traffic-btn">
+        <button class="nav-item" type="button" id="sb-quick-traffic-btn" data-tooltip="Трафик команды">
           <span class="nav-item-icon">${ICONS.traffic}</span>
           <span class="nav-item-label">Трафик команды</span>
         </button>
@@ -4546,15 +4716,15 @@ function renderSidebarQuickActions(snapshot: ClientSnapshotState): string {
   if (role === 'worker_gl' || role === 'girl') {
     return `
       <div class="sb-quick-actions">
-        <button class="nav-item is-primary-pill" type="button" id="sb-quick-connect-btn">
+        <button class="nav-item is-primary-pill" type="button" id="sb-quick-connect-btn" data-tooltip="Подключить аккаунт">
           <span class="nav-item-icon">${ICONS.plus}</span>
           <span class="nav-item-label">Подключить аккаунт</span>
         </button>
-        <button class="nav-item" type="button" id="sb-quick-media-btn">
+        <button class="nav-item" type="button" id="sb-quick-media-btn" data-tooltip="Записать ГС / Кружок">
           <span class="nav-item-icon">${ICONS.mic}</span>
           <span class="nav-item-label">Записать ГС / Кружок</span>
         </button>
-        <button class="nav-item" type="button" id="sb-quick-workers-btn">
+        <button class="nav-item" type="button" id="sb-quick-workers-btn" data-tooltip="Контроль Воркеров">
           <span class="nav-item-icon">${ICONS['admin-workers']}</span>
           <span class="nav-item-label">Контроль Воркеров</span>
         </button>
@@ -4564,11 +4734,11 @@ function renderSidebarQuickActions(snapshot: ClientSnapshotState): string {
 
   return `
     <div class="sb-quick-actions">
-      <button class="nav-item is-primary-pill" type="button" id="sb-quick-connect-btn">
+      <button class="nav-item is-primary-pill" type="button" id="sb-quick-connect-btn" data-tooltip="Подключить аккаунт">
         <span class="nav-item-icon">${ICONS.plus}</span>
         <span class="nav-item-label">Подключить аккаунт</span>
       </button>
-      <button class="nav-item" type="button" id="sb-quick-newpost-btn">
+      <button class="nav-item" type="button" id="sb-quick-newpost-btn" data-tooltip="Выставить пост / рекламу">
         <span class="nav-item-icon">${ICONS.posts}</span>
         <span class="nav-item-label">Выставить пост / рекламу</span>
       </button>
@@ -4615,7 +4785,7 @@ function renderSidebarNavGroups(
                   ? 'Обычные воркеры'
                   : tab.label;
               return `
-                <button class="nav-item ${ui.activeTab === tab.id ? 'is-active' : ''}" type="button" data-tab="${tab.id}">
+                <button class="nav-item ${ui.activeTab === tab.id ? 'is-active' : ''}" type="button" data-tab="${tab.id}" data-tooltip="${escapeHtml(navLabel)}">
                   <span class="nav-item-icon">${ICONS[tab.id]}</span>
                   <span class="nav-item-label">${escapeHtml(navLabel)}</span>
                   <span class="nav-item-meta">${badge}</span>
@@ -4845,7 +5015,7 @@ function renderApp(snapshot: ClientSnapshotState): void {
         <button class="hdr-pill" id="pulse-toggle-btn" type="button">
           <span style="display:inline-flex; color:var(--accent-cyan);">${ICONS.bell}</span>
           <span>Пульс</span>
-          <span style="color:#9ca3af;">${pulseEvents.length}</span>
+          <span style="color:var(--text-muted); font-weight:700;">${pulseEvents.length}</span>
         </button>
 
         ${
@@ -4873,6 +5043,10 @@ function renderApp(snapshot: ClientSnapshotState): void {
 
     <div class="app-shell ${ui.lowGlow ? 'is-low-glow' : ''} ${ui.sidebarCollapsed ? 'is-sidebar-collapsed' : ''}" id="app-shell">
       <aside class="sidebar ${ui.sidebarCollapsed ? 'is-collapsed' : ''}" id="sidebar" aria-label="Навигация приложения">
+        <div class="sb-v60-brand">
+          <span class="sb-v60-mark">FM</span>
+          <span class="sb-v60-title">FAPMEN</span>
+        </div>
         <nav class="sidebar-nav">
           ${renderSidebarQuickActions(snapshot)}
           ${renderSidebarNavGroups(snapshot.session.role, visibleTabs, snapshot, accounts.length, contacts.length, postCampaigns.length)}
@@ -4882,14 +5056,14 @@ function renderApp(snapshot: ClientSnapshotState): void {
           ${
             settingsTab
               ? `
-            <button class="nav-item ${ui.activeTab === 'settings' ? 'is-active' : ''}" type="button" data-tab="settings">
+            <button class="nav-item ${ui.activeTab === 'settings' ? 'is-active' : ''}" type="button" data-tab="settings" data-tooltip="${escapeHtml(settingsTab.label)}">
               <span class="nav-item-icon">${ICONS.settings}</span>
               <span class="nav-item-label">${escapeHtml(settingsTab.label)}</span>
             </button>
           `
               : ''
           }
-          <button class="sidebar-reset-btn" id="sidebar-reset-btn" type="button">
+          <button class="sidebar-reset-btn" id="sidebar-reset-btn" type="button" data-tooltip="Сбросить демо">
             <span class="nav-item-icon">${ICONS.reset}</span>
             <span>Сбросить демо</span>
           </button>
