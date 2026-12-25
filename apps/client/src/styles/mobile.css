@@ -10,7 +10,7 @@
 
 /* Desktop & General Safe Area Support */
 .topbar-wrapper {
-  padding-top: env(safe-area-inset-top, 0px);
+  padding-top: 0;
 }
 
 /* Account Connection Wizard & Data Distribution Components */
@@ -303,10 +303,11 @@
   }
 
   .topbar-wrapper {
-    flex-shrink: 0;
-    position: relative;
+    position: sticky;
+    top: 8px;
     z-index: 45;
-    padding: 6px 10px 0;
+    margin: 2px 4px 0;
+    padding: 0;
   }
 
   .hdr-left {
@@ -548,15 +549,19 @@
     white-space: nowrap;
   }
 
-  /* Compact Pinned 3-Column Messengers Drawer for Phones */
+  /* Compact Floating 3-Column Messengers Drawer for Phones */
   .messengers-drawer.is-open {
-    margin-bottom: 6px;
+    margin-bottom: 10px;
   }
 
   .messengers-bar {
     padding: 6px;
-    border-radius: 13px;
-    background: rgba(255, 248, 240, 0.78);
+    border-radius: 14px;
+    background: rgba(255, 248, 240, 0.86);
+    border: 1px solid rgba(255, 255, 255, 0.86);
+    box-shadow:
+      0 10px 26px rgba(105, 48, 12, 0.16),
+      inset 0 1px 0 rgba(255, 255, 255, 0.9);
   }
 
   .messengers-group-items {

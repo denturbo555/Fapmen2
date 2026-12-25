@@ -5071,35 +5071,36 @@ function renderApp(snapshot: ClientSnapshotState): void {
       </aside>
 
       <div class="main-area">
-        <header class="topbar-wrapper">
-          <div class="messengers-drawer ${ui.messengersOpen ? 'is-open' : ''}">
-            <div class="messengers-drawer-inner">
-              <div class="messengers-bar">
-                <div class="messengers-group-items">
-                  ${PLATFORM_IDS.map((pid) => {
-                    const p = PLATFORMS[pid];
-                    return `
-                      <button
-                        type="button"
-                        class="messenger-app-card ${ui.platformFilter === pid ? 'is-selected' : ''}"
-                        style="--msg-rgb:${p.rgb};"
-                        data-platform-filter="${pid}"
-                      >
-                        <span class="messenger-app-logo">${PLATFORM_ICONS[pid]}</span>
-                        <span class="messenger-app-info">
-                          <span class="messenger-app-name">${escapeHtml(p.name)}</span>
-                          <span class="messenger-app-meta">${escapeHtml(p.categoryLabel)}</span>
-                        </span>
-                      </button>
-                    `;
-                  }).join('')}
+        <main class="workspace-content" id="workspace-content">
+          <header class="topbar-wrapper">
+            <div class="messengers-drawer ${ui.messengersOpen ? 'is-open' : ''}">
+              <div class="messengers-drawer-inner">
+                <div class="messengers-bar">
+                  <div class="messengers-group-items">
+                    ${PLATFORM_IDS.map((pid) => {
+                      const p = PLATFORMS[pid];
+                      return `
+                        <button
+                          type="button"
+                          class="messenger-app-card ${ui.platformFilter === pid ? 'is-selected' : ''}"
+                          style="--msg-rgb:${p.rgb};"
+                          data-platform-filter="${pid}"
+                        >
+                          <span class="messenger-app-logo">${PLATFORM_ICONS[pid]}</span>
+                          <span class="messenger-app-info">
+                            <span class="messenger-app-name">${escapeHtml(p.name)}</span>
+                            <span class="messenger-app-meta">${escapeHtml(p.categoryLabel)}</span>
+                          </span>
+                        </button>
+                      `;
+                    }).join('')}
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        </header>
-
-        <main class="workspace-content" id="workspace-content">${workspaceHtml}</main>
+          </header>
+          ${workspaceHtml}
+        </main>
       </div>
 
       <!-- Mobile Bottom Bar (<= 860px) -->

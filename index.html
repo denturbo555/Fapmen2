@@ -716,10 +716,10 @@ ol {
 }
 
 .topbar-wrapper {
-  width: 100%;
-  flex-shrink: 0;
-  position: relative;
+  position: sticky;
+  top: 8px;
   z-index: 45;
+  margin: 4px 6px 0;
 }
 
 .messengers-drawer {
@@ -737,15 +737,19 @@ ol {
 
 .messengers-drawer-inner {
   overflow: hidden;
+  border-radius: 16px;
 }
 
 .messengers-bar {
   padding: 10px 12px;
   border-radius: 16px;
-  background: rgba(255, 248, 240, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.76);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background: rgba(255, 248, 240, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.84);
+  box-shadow:
+    0 10px 28px rgba(105, 48, 12, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
 }
 
 .messengers-group-items {
@@ -3353,7 +3357,7 @@ ol {
 
 /* Desktop & General Safe Area Support */
 .topbar-wrapper {
-  padding-top: env(safe-area-inset-top, 0px);
+  padding-top: 0;
 }
 
 /* Account Connection Wizard & Data Distribution Components */
@@ -3646,10 +3650,11 @@ ol {
   }
 
   .topbar-wrapper {
-    flex-shrink: 0;
-    position: relative;
+    position: sticky;
+    top: 8px;
     z-index: 45;
-    padding: 6px 10px 0;
+    margin: 2px 4px 0;
+    padding: 0;
   }
 
   .hdr-left {
@@ -3891,15 +3896,19 @@ ol {
     white-space: nowrap;
   }
 
-  /* Compact Pinned 3-Column Messengers Drawer for Phones */
+  /* Compact Floating 3-Column Messengers Drawer for Phones */
   .messengers-drawer.is-open {
-    margin-bottom: 6px;
+    margin-bottom: 10px;
   }
 
   .messengers-bar {
     padding: 6px;
-    border-radius: 13px;
-    background: rgba(255, 248, 240, 0.78);
+    border-radius: 14px;
+    background: rgba(255, 248, 240, 0.86);
+    border: 1px solid rgba(255, 255, 255, 0.86);
+    box-shadow:
+      0 10px 26px rgba(105, 48, 12, 0.16),
+      inset 0 1px 0 rgba(255, 255, 255, 0.9);
   }
 
   .messengers-group-items {
@@ -7850,32 +7859,33 @@ ol {
       </aside>
 
       <div class="main-area">
-        <header class="topbar-wrapper">
-          <div class="messengers-drawer ${i.messengersOpen?"is-open":""}">
-            <div class="messengers-drawer-inner">
-              <div class="messengers-bar">
-                <div class="messengers-group-items">
-                  ${he.map(E=>{let _=C[E];return`
-                      <button
-                        type="button"
-                        class="messenger-app-card ${i.platformFilter===E?"is-selected":""}"
-                        style="--msg-rgb:${_.rgb};"
-                        data-platform-filter="${E}"
-                      >
-                        <span class="messenger-app-logo">${ge[E]}</span>
-                        <span class="messenger-app-info">
-                          <span class="messenger-app-name">${l(_.name)}</span>
-                          <span class="messenger-app-meta">${l(_.categoryLabel)}</span>
-                        </span>
-                      </button>
-                    `}).join("")}
+        <main class="workspace-content" id="workspace-content">
+          <header class="topbar-wrapper">
+            <div class="messengers-drawer ${i.messengersOpen?"is-open":""}">
+              <div class="messengers-drawer-inner">
+                <div class="messengers-bar">
+                  <div class="messengers-group-items">
+                    ${he.map(E=>{let _=C[E];return`
+                        <button
+                          type="button"
+                          class="messenger-app-card ${i.platformFilter===E?"is-selected":""}"
+                          style="--msg-rgb:${_.rgb};"
+                          data-platform-filter="${E}"
+                        >
+                          <span class="messenger-app-logo">${ge[E]}</span>
+                          <span class="messenger-app-info">
+                            <span class="messenger-app-name">${l(_.name)}</span>
+                            <span class="messenger-app-meta">${l(_.categoryLabel)}</span>
+                          </span>
+                        </button>
+                      `}).join("")}
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        </header>
-
-        <main class="workspace-content" id="workspace-content">${$}</main>
+          </header>
+          ${$}
+        </main>
       </div>
 
       <!-- Mobile Bottom Bar (<= 860px) -->
