@@ -482,6 +482,19 @@
   border-color: rgba(196, 81, 14, 0.56);
 }
 
+.btn.official-login-btn,
+.official-login-btn {
+  background: #fff0e2;
+  border-color: rgba(196, 81, 14, 0.38);
+  color: #9a3906;
+}
+
+.btn.official-login-btn:hover:not(:disabled),
+.official-login-btn:hover:not(:disabled) {
+  background: #ffe4cb;
+  border-color: rgba(196, 81, 14, 0.58);
+}
+
 .btn-danger-ghost,
 .btn-danger {
   background: #fbe4e6;
