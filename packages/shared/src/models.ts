@@ -455,6 +455,7 @@ export type ClientTabId =
   | 'traffic'
   | 'media'
   | 'posts'
+  | 'contact-admin'
   | 'settings';
 
 export interface RoleCapabilities {
@@ -556,15 +557,15 @@ export function getCapabilitiesForRole(role: TeamRole): RoleCapabilities {
 
 export function getAllowedTabsForRole(role: TeamRole): readonly ClientTabId[] {
   if (role === 'tech_admin') {
-    return ['tech-panel', 'worker-gl', 'girls', 'admin-workers', 'traffic', 'settings'];
+    return ['tech-panel', 'worker-gl', 'girls', 'admin-workers', 'traffic', 'contact-admin', 'settings'];
   }
   if (role === 'owner') {
-    return ['worker-gl', 'girls', 'admin-workers', 'traffic', 'settings'];
+    return ['worker-gl', 'girls', 'admin-workers', 'traffic', 'contact-admin', 'settings'];
   }
   if (role === 'worker_gl' || role === 'girl') {
-    return ['profile', 'chat', 'ai-chat', 'media', 'admin-workers', 'settings'];
+    return ['profile', 'chat', 'ai-chat', 'media', 'admin-workers', 'contact-admin', 'settings'];
   }
-  return ['profile', 'posts'];
+  return ['profile', 'posts', 'contact-admin'];
 }
 
 export interface PostCampaignItem {
@@ -742,3 +743,89 @@ export interface AiProviderConfigPublic {
   enabled: boolean;
   updatedAt?: string;
 }
+
+export type AdminCommChannelKind =
+  | 'direct_admin'
+  | 'direct_tech'
+  | 'direct_peer'
+  | 'saved_messages'
+  | 'group_room';
+
+export interface AdminCommChannel {
+  id: string;
+  kind: AdminCommChannelKind;
+  title: string;
+  subtitle: string;
+  recipientRole: TeamRole | 'all';
+  participantNames: string[];
+  unreadCount: number;
+  onlineCount: number;
+  pinnedMessageId?: string;
+  avatarColorHex?: string;
+  isPinned?: boolean;
+  muted?: boolean;
+  lastActivityAt?: string;
+}
+
+export type AdminCommMessageKind = 'text' | 'voice' | 'file' | 'call_log';
+
+export interface AdminCommCallSummary {
+  mode: 'audio' | 'video';
+  isGroup: boolean;
+  durationSec: number;
+  participants: string[];
+}
+
+export interface AdminCommMessage {
+  id: string;
+  channelId: string;
+  senderRole: TeamRole;
+  senderName: string;
+  kind: AdminCommMessageKind;
+  text?: string;
+  voiceDuration?: string;
+  voiceFileName?: string;
+  voiceMimeType?: string;
+  voiceDataUrl?: string;
+  attachmentName?: string;
+  attachmentMimeType?: string;
+  attachmentSizeLabel?: string;
+  attachmentDataUrl?: string;
+  replyToMessageId?: string;
+  replyToSenderName?: string;
+  replyToPreview?: string;
+  reactions?: Record<string, string[]>;
+  editedAt?: string;
+  pinned?: boolean;
+  callSummary?: AdminCommCallSummary;
+  createdAt: string;
+  time: string;
+  status: 'sent' | 'delivered' | 'read';
+}
+
+export interface AdminCallParticipant {
+  id: string;
+  name: string;
+  role: TeamRole;
+  muted: boolean;
+  cameraOn: boolean;
+  speaking: boolean;
+  joinedAt: string;
+  isSelf?: boolean;
+}
+
+export interface AdminCallSession {
+  id: string;
+  channelId: string;
+  title: string;
+  mode: 'audio' | 'video';
+  isGroup: boolean;
+  state: 'ringing' | 'active' | 'ended';
+  startedAt: string;
+  participants: AdminCallParticipant[];
+  micMuted: boolean;
+  cameraEnabled: boolean;
+  speakerMuted: boolean;
+  signalingTransport: 'webrtc_server' | 'demo_local';
+}
+

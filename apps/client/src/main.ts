@@ -64,7 +64,7 @@ type AppTab = ClientTabId;
 
 const TAB_META: Array<{ id: AppTab; label: string; mobileLabel: string }> = [
   { id: 'tech-panel', label: 'Админ', mobileLabel: 'Админ' },
-  { id: 'worker-gl', label: 'Воркер гл', mobileLabel: 'Ворк. гл' },
+  { id: 'worker-gl', label: 'Воркер гл', mobileLabel: 'Ворк.гл' },
   { id: 'girls', label: 'Девушки', mobileLabel: 'Девушки' },
   { id: 'admin-workers', label: 'Воркер', mobileLabel: 'Воркер' },
   { id: 'profile', label: 'Профиль', mobileLabel: 'Профиль' },
@@ -73,7 +73,8 @@ const TAB_META: Array<{ id: AppTab; label: string; mobileLabel: string }> = [
   { id: 'media', label: 'База', mobileLabel: 'База' },
   { id: 'posts', label: 'Посты и реклама', mobileLabel: 'Посты' },
   { id: 'traffic', label: 'Трафик', mobileLabel: 'Трафик' },
-  { id: 'settings', label: 'Настройки', mobileLabel: 'Настройки' },
+  { id: 'contact-admin', label: 'Связь с админом', mobileLabel: 'Связь' },
+  { id: 'settings', label: 'Настройки', mobileLabel: 'Настр.' },
 ];
 
 const CONNECTION_STATE_LABELS: Record<ConnectionState, { label: string; desc: string }> = {
@@ -102,6 +103,9 @@ const ICONS: Record<string, string> = {
   'ai-chat': `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a4 4 0 0 1 4 4v1a3 3 0 0 1 2 5.24V15a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4v-1.76A3 3 0 0 1 8 8V7a4 4 0 0 1 4-4Z"/><path d="M9 11h.01"/><path d="M15 11h.01"/><path d="M9.5 15a3.5 3.5 0 0 0 5 0"/></svg>`,
   traffic: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 3 5-6"/><circle cx="20" cy="7" r="1.5" fill="currentColor"/></svg>`,
   media: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>`,
+  'contact-admin': `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/></svg>`,
+  phone: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92Z"/></svg>`,
+  users: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
   settings: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>`,
   apps: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>`,
   chevronLeft: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>`,
@@ -242,6 +246,26 @@ interface UiState {
   tabHistoryIndex: number;
   quickSearchOpen: boolean;
   quickSearchQuery: string;
+  adminCommChannelId: string;
+  adminCommRenameOpen: boolean;
+  adminCommGroupFormOpen: boolean;
+  adminCommVoiceRecording: boolean;
+  adminCommVoicePaused: boolean;
+  adminCommVoiceElapsedMs: number;
+  adminCommVoiceStatus: string;
+  adminCommVoicePlaying?: boolean;
+  adminCommPlayingVoiceId: string | null;
+  adminCommCallElapsedSec: number;
+  adminCommSearch: string;
+  adminCommFolder: 'all' | 'direct' | 'groups' | 'unread';
+  adminCommNewChatOpen: boolean;
+  adminCommMsgSearchOpen: boolean;
+  adminCommMsgSearch: string;
+  adminCommReplyToId: string | null;
+  adminCommEditingMsgId: string | null;
+  adminCommEditingText: string;
+  adminCommReactionPickerId: string | null;
+  adminCommMobileView: 'list' | 'chat';
 }
 
 const localBlobPreviewUrls = new Map<string, string>();
@@ -255,6 +279,13 @@ let activeAudioCtx: AudioContext | null = null;
 let activeAnalyser: AnalyserNode | null = null;
 let activeMeterRafId: number | null = null;
 let activeAudioPlayer: HTMLAudioElement | null = null;
+let adminVoiceRecorder: MediaRecorder | null = null;
+let adminVoiceStream: MediaStream | null = null;
+let adminVoiceStartedAt = 0;
+let adminVoiceAccumulatedMs = 0;
+let adminVoiceTimerId: ReturnType<typeof setInterval> | null = null;
+let adminCallStream: MediaStream | null = null;
+let adminCallTimerId: ReturnType<typeof setInterval> | null = null;
 let oauthPollTimer: ReturnType<typeof setInterval> | null = null;
 let weblinkPollTimer: ReturnType<typeof setInterval> | null = null;
 let weblinkCompleting = false;
@@ -262,7 +293,7 @@ let weblinkCompleting = false;
 const ui: UiState = {
   activeTab: 'tech-panel',
   sidebarCollapsed: true,
-  messengersOpen: true,
+  messengersOpen: typeof window !== 'undefined' ? window.innerWidth > 860 : true,
   pulseOpen: false,
   roleMenuOpen: false,
   platformFilter: 'telegram',
@@ -350,6 +381,25 @@ const ui: UiState = {
   tabHistoryIndex: 0,
   quickSearchOpen: false,
   quickSearchQuery: '',
+  adminCommChannelId: 'ch-admin-direct',
+  adminCommRenameOpen: false,
+  adminCommGroupFormOpen: false,
+  adminCommVoiceRecording: false,
+  adminCommVoicePaused: false,
+  adminCommVoiceElapsedMs: 0,
+  adminCommVoiceStatus: '',
+  adminCommPlayingVoiceId: null,
+  adminCommCallElapsedSec: 0,
+  adminCommSearch: '',
+  adminCommFolder: 'all',
+  adminCommNewChatOpen: false,
+  adminCommMsgSearchOpen: false,
+  adminCommMsgSearch: '',
+  adminCommReplyToId: null,
+  adminCommEditingMsgId: null,
+  adminCommEditingText: '',
+  adminCommReactionPickerId: null,
+  adminCommMobileView: 'list',
 };
 
 function navigateToTab(nextTab: AppTab, renderAfter = true): void {
@@ -4872,6 +4922,769 @@ function renderQuickSearchPopover(
   `;
 }
 
+function formatCallTimer(sec: number): string {
+  const s = Math.max(0, Math.floor(sec));
+  const m = Math.floor(s / 60);
+  const rem = s % 60;
+  return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+}
+
+function getChannelInitials(title: string): string {
+  const words = title
+    .replace(/[·()]/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (words.length >= 2) {
+    return `${words[0][0]}${words[1][0]}`.toUpperCase();
+  }
+  return title.slice(0, 2).toUpperCase();
+}
+
+function renderContactAdminTab(snapshot: ClientSnapshotState): string {
+  const allChannels = snapshot.adminCommChannels;
+  const searchQ = ui.adminCommSearch.trim().toLowerCase();
+
+  const sortedChannels = [...allChannels].sort((a, b) => {
+    if (Boolean(a.isPinned) !== Boolean(b.isPinned)) return a.isPinned ? -1 : 1;
+    const ta = a.lastActivityAt || '';
+    const tb = b.lastActivityAt || '';
+    return tb.localeCompare(ta);
+  });
+
+  const filteredChannels = sortedChannels.filter((ch) => {
+    if (ui.adminCommFolder === 'direct' && ch.kind === 'group_room') return false;
+    if (ui.adminCommFolder === 'groups' && ch.kind !== 'group_room') return false;
+    if (ui.adminCommFolder === 'unread' && ch.unreadCount <= 0) return false;
+    if (!searchQ) return true;
+    const msgs = snapshot.adminCommMessages[ch.id] ?? [];
+    const lastMsgText = msgs[msgs.length - 1]?.text || '';
+    return (
+      ch.title.toLowerCase().includes(searchQ) ||
+      ch.subtitle.toLowerCase().includes(searchQ) ||
+      lastMsgText.toLowerCase().includes(searchQ)
+    );
+  });
+
+  const activeChannel =
+    allChannels.find((ch) => ch.id === ui.adminCommChannelId) ??
+    filteredChannels[0] ??
+    allChannels[0] ??
+    null;
+  const rawMessages = activeChannel ? snapshot.adminCommMessages[activeChannel.id] ?? [] : [];
+  const msgSearchQ = ui.adminCommMsgSearch.trim().toLowerCase();
+  const messages =
+    ui.adminCommMsgSearchOpen && msgSearchQ
+      ? rawMessages.filter(
+          (m) =>
+            (m.text || '').toLowerCase().includes(msgSearchQ) ||
+            m.senderName.toLowerCase().includes(msgSearchQ) ||
+            (m.attachmentName || '').toLowerCase().includes(msgSearchQ)
+        )
+      : rawMessages;
+
+  const pinnedMsg =
+    activeChannel?.pinnedMessageId
+      ? rawMessages.find((m) => m.id === activeChannel.pinnedMessageId) ?? null
+      : null;
+
+  const replyTarget =
+    ui.adminCommReplyToId
+      ? rawMessages.find((m) => m.id === ui.adminCommReplyToId) ?? null
+      : null;
+
+  const editingTarget =
+    ui.adminCommEditingMsgId
+      ? rawMessages.find((m) => m.id === ui.adminCommEditingMsgId) ?? null
+      : null;
+
+  const totalUnread = allChannels.reduce((sum, ch) => sum + ch.unreadCount, 0);
+  const activeCall = snapshot.activeAdminCall;
+  const tabLabel = snapshot.adminCommTabLabel || 'Чаты · Связь';
+  const isLiveServer = snapshot.mode === 'live';
+  const selfActorName = snapshot.session.displayName || ROLE_LABELS[snapshot.session.role];
+
+  const quickPeerPresets: Array<{ name: string; role: TeamRole }> = [
+    { name: 'Виктор', role: 'owner' },
+    { name: 'Техадмин', role: 'tech_admin' },
+    ...snapshot.workerGlSeats.map((w) => ({ name: w.name, role: 'worker_gl' as TeamRole })),
+    ...snapshot.girlSeats.map((g) => ({ name: g.name, role: 'girl' as TeamRole })),
+    ...snapshot.teamWorkers.map((w) => ({ name: w.name, role: 'operator' as TeamRole })),
+  ];
+
+  const rosterInviteCandidates = Array.from(
+    new Set([
+      'Виктор (Админ)',
+      'Техадмин',
+      ...snapshot.workerGlSeats.map((w) => `${w.name} (Воркер гл)`),
+      ...snapshot.girlSeats.map((g) => `${g.name} (Девушки)`),
+      ...snapshot.teamWorkers.map((w) => `${w.name} (Воркер)`),
+    ])
+  ).filter(
+    (name) =>
+      !activeCall ||
+      !activeCall.participants.some((p) =>
+        p.name.toLowerCase().includes(name.split(' ')[0].toLowerCase())
+      )
+  );
+
+  const reactionPalette = ['👍', '❤️', '🔥', '😂', '👏', '⚡'];
+
+  return `
+    ${renderV60Hero({
+      kicker: `Мессенджер команды · ${isLiveServer ? 'Сервер Online' : 'Локальный режим (готово к серверу)'}`,
+      title: tabLabel,
+      subtitle: 'Чаты как в Telegram для всей команды: личка с Админом и участниками, группы, реакции, ответы, войсы и звонки',
+      metrics: [
+        { label: 'Чаты', value: String(allChannels.length) },
+        { label: 'Непрочитано', value: String(totalUnread) },
+        { label: 'Созвон', value: activeCall ? formatCallTimer(ui.adminCommCallElapsedSec) : 'Онлайн' },
+      ],
+      actionsHtml: `
+        <button class="btn btn-outline btn-sm" type="button" id="admin-comm-rename-toggle-btn">
+          <span>${ui.adminCommRenameOpen ? 'Скрыть название' : 'Переименовать вкладку'}</span>
+        </button>
+        <button class="btn btn-cyan btn-sm" type="button" id="admin-call-audio-btn">
+          ${ICONS.phone}
+          <span>Позвонить админу</span>
+        </button>
+        <button class="btn btn-outline btn-sm" type="button" id="admin-call-video-btn">
+          ${ICONS.video}
+          <span>Видеозвонок</span>
+        </button>
+        <button class="btn btn-primary btn-sm" type="button" id="admin-call-group-btn">
+          ${ICONS.users}
+          <span>Групповой звонок</span>
+        </button>
+      `,
+      ringPercent: activeCall ? 100 : isLiveServer ? 100 : 90,
+      ringLabel: activeCall ? 'LIVE' : isLiveServer ? 'SRV' : 'TG',
+      ringSub: activeCall ? 'В звонке' : 'Чаты',
+    })}
+
+    ${
+      ui.adminCommRenameOpen
+        ? `
+      <form id="admin-comm-rename-form" class="admin-comm-inline-card">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+          <strong style="font-size:13px; color:var(--text-primary);">Название нижней вкладки (можно поменять под себя)</strong>
+          <span style="font-size:11.5px; color:var(--text-muted);">Сохраняется локально в браузере и на сервере</span>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <input class="widget-input" id="admin-comm-rename-input" value="${escapeHtml(tabLabel)}" maxlength="32" placeholder="Например: Чаты / Связь с админом" style="flex:1; min-width:200px;" />
+          <button class="btn btn-primary btn-sm" type="submit">Сохранить название</button>
+          <button class="btn btn-outline btn-sm" type="button" id="admin-comm-rename-cancel-btn">Отмена</button>
+        </div>
+      </form>
+    `
+        : ''
+    }
+
+    ${
+      activeCall
+        ? `
+      <section class="admin-call-stage">
+        <div class="admin-call-stage-head">
+          <div style="display:flex; align-items:center; gap:10px; min-width:0; flex-wrap:wrap;">
+            <span class="admin-call-live-pill">
+              <span class="admin-call-live-dot"></span>
+              <span>${activeCall.isGroup ? 'Групповой звонок' : 'Звонок 1-на-1'}</span>
+            </span>
+            <strong style="font-size:15px; color:#fff7ee;">${escapeHtml(activeCall.title)}</strong>
+            <span class="admin-call-timer" id="admin-call-timer-text">${formatCallTimer(ui.adminCommCallElapsedSec)}</span>
+          </div>
+          <span style="font-size:11.5px; color:rgba(255,240,224,0.78);">
+            ${activeCall.signalingTransport === 'webrtc_server' ? 'WebRTC · Сервер' : 'Локальный микрофон/камера · Готово к серверу'}
+          </span>
+        </div>
+
+        <div class="admin-call-participants-grid ${activeCall.participants.length <= 2 ? 'is-duo' : ''}">
+          ${activeCall.participants
+            .map(
+              (p) => `
+            <div class="admin-call-tile ${p.speaking && !p.muted ? 'is-speaking' : ''}">
+              ${
+                p.isSelf && activeCall.cameraEnabled
+                  ? `<video id="admin-call-local-video" class="admin-call-video-el" autoplay muted playsinline></video>`
+                  : `
+                <div class="admin-call-avatar-circle">
+                  ${escapeHtml(p.name.slice(0, 2).toUpperCase())}
+                </div>
+              `
+              }
+              <div class="admin-call-tile-footer">
+                <div style="min-width:0;">
+                  <div class="admin-call-peer-name">${escapeHtml(p.name)}</div>
+                  <div class="admin-call-peer-role">${escapeHtml(ROLE_LABELS[p.role])}</div>
+                </div>
+                <div style="display:flex; align-items:center; gap:5px;">
+                  <span class="admin-call-badge ${p.muted ? 'is-muted' : 'is-live'}">${p.muted ? 'Без звука' : 'Говорит'}</span>
+                  ${
+                    !p.isSelf
+                      ? `<button type="button" class="admin-call-mini-btn" data-toggle-peer-mute="${p.id}" title="${p.muted ? 'Включить звук участника' : 'Заглушить участника'}">${p.muted ? '🔇' : '🔊'}</button>`
+                      : ''
+                  }
+                </div>
+              </div>
+            </div>
+          `
+            )
+            .join('')}
+        </div>
+
+        <div class="admin-call-invite-row">
+          <span style="font-size:12px; color:rgba(255,240,224,0.82); font-weight:600;">Добавить в групповой звонок:</span>
+          ${rosterInviteCandidates
+            .slice(0, 4)
+            .map(
+              (cand) => `
+            <button type="button" class="admin-call-invite-chip" data-invite-call-name="${escapeHtml(cand)}">+ ${escapeHtml(cand)}</button>
+          `
+            )
+            .join('')}
+          <form id="admin-call-custom-invite-form" style="display:inline-flex; gap:6px; align-items:center;">
+            <input class="admin-call-invite-input" id="admin-call-custom-invite-input" placeholder="Имя участника..." />
+            <button class="admin-call-invite-chip" type="submit">Позвать</button>
+          </form>
+        </div>
+
+        <div class="admin-call-controls">
+          <button type="button" class="admin-call-ctrl-btn ${activeCall.micMuted ? 'is-off' : ''}" id="admin-call-toggle-mic-btn">
+            ${ICONS.mic}
+            <span>${activeCall.micMuted ? 'Микрофон выкл' : 'Микрофон вкл'}</span>
+          </button>
+          <button type="button" class="admin-call-ctrl-btn ${!activeCall.cameraEnabled ? 'is-off' : ''}" id="admin-call-toggle-cam-btn">
+            ${ICONS.video}
+            <span>${activeCall.cameraEnabled ? 'Камера вкл' : 'Камера выкл'}</span>
+          </button>
+          <button type="button" class="admin-call-ctrl-btn ${activeCall.speakerMuted ? 'is-off' : ''}" id="admin-call-toggle-spk-btn">
+            <span>${activeCall.speakerMuted ? 'Динамик выкл' : 'Динамик вкл'}</span>
+          </button>
+          <button type="button" class="admin-call-ctrl-btn is-hangup" id="admin-call-end-btn">
+            <span>Завершить звонок</span>
+          </button>
+        </div>
+      </section>
+    `
+        : ''
+    }
+
+    <div class="tg-messenger-shell ${ui.adminCommMobileView === 'chat' ? 'is-mobile-chat-open' : ''}">
+      <aside class="tg-sidebar">
+        <div class="tg-sidebar-top">
+          <div class="tg-search-row">
+            <input
+              type="text"
+              class="tg-search-input"
+              id="tg-chat-search-input"
+              value="${escapeHtml(ui.adminCommSearch)}"
+              placeholder="Поиск чатов и людей..."
+            />
+            <button
+              type="button"
+              class="tg-icon-circle-btn ${ui.adminCommNewChatOpen ? 'is-active' : ''}"
+              id="tg-new-chat-btn"
+              title="Начать личный чат"
+            >
+              ${ICONS.plus}
+            </button>
+            <button
+              type="button"
+              class="tg-icon-circle-btn ${ui.adminCommGroupFormOpen ? 'is-active' : ''}"
+              id="admin-comm-new-group-btn"
+              title="Создать группу"
+            >
+              ${ICONS.users}
+            </button>
+          </div>
+
+          <div class="tg-folders-bar">
+            ${(
+              [
+                { id: 'all', label: 'Все' },
+                { id: 'direct', label: 'Личные' },
+                { id: 'groups', label: 'Группы' },
+                { id: 'unread', label: `Непрочит.${totalUnread > 0 ? ` (${totalUnread})` : ''}` },
+              ] as const
+            )
+              .map(
+                (f) => `
+              <button
+                type="button"
+                class="tg-folder-tab ${ui.adminCommFolder === f.id ? 'is-active' : ''}"
+                data-tg-folder="${f.id}"
+              >${escapeHtml(f.label)}</button>
+            `
+              )
+              .join('')}
+          </div>
+        </div>
+
+        ${
+          ui.adminCommNewChatOpen
+            ? `
+          <div class="tg-inline-panel">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+              <strong style="font-size:12.5px;">Новый личный чат</strong>
+              <button type="button" class="btn btn-outline btn-sm" id="tg-close-new-chat-btn" style="padding:2px 8px;">✕</button>
+            </div>
+            <div class="tg-quick-peers">
+              ${quickPeerPresets
+                .map(
+                  (p) => `
+                <button
+                  type="button"
+                  class="tg-peer-chip"
+                  data-tg-start-dm="${escapeHtml(p.name)}"
+                  data-tg-start-role="${p.role}"
+                >${escapeHtml(p.name)} · ${escapeHtml(ROLE_LABELS[p.role])}</button>
+              `
+                )
+                .join('')}
+            </div>
+            <form id="tg-custom-dm-form" style="display:flex; gap:6px; flex-wrap:wrap;">
+              <input class="widget-input" id="tg-custom-dm-name" placeholder="Или имя собеседника..." style="flex:1; min-width:120px;" required />
+              <select class="underlined-select" id="tg-custom-dm-role" style="width:auto;">
+                <option value="operator">Воркер</option>
+                <option value="worker_gl">Воркер гл</option>
+                <option value="girl">Девушки</option>
+                <option value="owner">Админ</option>
+                <option value="tech_admin">Техадмин</option>
+              </select>
+              <button class="btn btn-primary btn-sm" type="submit">Открыть</button>
+            </form>
+          </div>
+        `
+            : ''
+        }
+
+        ${
+          ui.adminCommGroupFormOpen
+            ? `
+          <form id="admin-comm-create-group-form" class="tg-inline-panel">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+              <strong style="font-size:12.5px;">Создать группу как в Telegram</strong>
+              <button type="button" class="btn btn-outline btn-sm" id="admin-comm-cancel-group-btn" style="padding:2px 8px;">✕</button>
+            </div>
+            <input class="widget-input" id="admin-grp-title" placeholder="Название группы (напр.: Ночной трафик)" required />
+            <input class="widget-input" id="admin-grp-members" placeholder="Участники: Артур, Вика, Денис" />
+            <button class="btn btn-primary btn-sm" type="submit">Создать группу</button>
+          </form>
+        `
+            : ''
+        }
+
+        <div class="tg-chat-list">
+          ${
+            filteredChannels.length === 0
+              ? `<div class="media-empty-cat" style="margin:12px;">Чаты не найдены</div>`
+              : filteredChannels
+                  .map((ch) => {
+                    const isSelected = activeChannel?.id === ch.id;
+                    const chMsgs = snapshot.adminCommMessages[ch.id] ?? [];
+                    const lastMsg = chMsgs[chMsgs.length - 1] ?? null;
+                    const previewText = lastMsg
+                      ? lastMsg.kind === 'voice'
+                        ? `🎤 Голосовое сообщение (${lastMsg.voiceDuration || '0:05'})`
+                        : lastMsg.kind === 'file'
+                          ? `📎 ${lastMsg.attachmentName || 'Файл'}`
+                          : lastMsg.kind === 'call_log'
+                            ? `📞 ${lastMsg.text || 'Звонок'}`
+                            : lastMsg.text || ''
+                      : ch.subtitle;
+                    const lastTime = lastMsg?.time || '';
+                    const avatarBg = ch.avatarColorHex || '#d45b12';
+                    const isSaved = ch.kind === 'saved_messages';
+                    const isGroup = ch.kind === 'group_room';
+
+                    return `
+                      <button
+                        type="button"
+                        class="tg-chat-row ${isSelected ? 'is-active' : ''}"
+                        data-select-admin-channel="${ch.id}"
+                      >
+                        <div class="tg-avatar" style="background:${avatarBg};">
+                          ${isSaved ? '★' : isGroup ? ICONS.users : escapeHtml(getChannelInitials(ch.title))}
+                          ${!isSaved ? `<span class="tg-online-dot"></span>` : ''}
+                        </div>
+                        <div class="tg-chat-row-body">
+                          <div class="tg-chat-row-top">
+                            <span class="tg-chat-row-title">
+                              ${ch.muted ? '🔕 ' : ''}${escapeHtml(ch.title)}
+                            </span>
+                            <span class="tg-chat-row-time">
+                              ${lastMsg?.senderRole === snapshot.session.role ? '<span class="tg-checks">✓✓</span> ' : ''}${escapeHtml(lastTime)}
+                            </span>
+                          </div>
+                          <div class="tg-chat-row-bottom">
+                            <span class="tg-chat-row-preview">
+                              ${lastMsg && isGroup && lastMsg.kind !== 'call_log' ? `<strong>${escapeHtml(lastMsg.senderName.split(' ')[0])}:</strong> ` : ''}${escapeHtml(previewText)}
+                            </span>
+                            <span class="tg-chat-row-badges">
+                              ${ch.isPinned ? `<span class="tg-pin-tag" title="Закреплено">📌</span>` : ''}
+                              ${
+                                ch.unreadCount > 0
+                                  ? `<span class="tg-unread-badge ${ch.muted ? 'is-muted' : ''}">${ch.unreadCount}</span>`
+                                  : ''
+                              }
+                            </span>
+                          </div>
+                        </div>
+                      </button>
+                    `;
+                  })
+                  .join('')
+          }
+        </div>
+      </aside>
+
+      <section class="tg-chat-window">
+        ${
+          activeChannel
+            ? `
+          <header class="tg-chat-header">
+            <div class="tg-chat-header-left">
+              <button type="button" class="tg-mobile-back-btn" id="tg-mobile-back-btn" aria-label="К списку чатов">
+                ${ICONS.chevronLeft}
+              </button>
+              <div class="tg-avatar is-sm" style="background:${activeChannel.avatarColorHex || '#d45b12'};">
+                ${activeChannel.kind === 'saved_messages' ? '★' : activeChannel.kind === 'group_room' ? ICONS.users : escapeHtml(getChannelInitials(activeChannel.title))}
+              </div>
+              <div style="min-width:0;">
+                <div class="tg-chat-header-title">${escapeHtml(activeChannel.title)}</div>
+                <div class="tg-chat-header-sub">
+                  ${
+                    activeChannel.kind === 'saved_messages'
+                      ? 'Облачное хранилище сообщений и медиа'
+                      : activeChannel.kind === 'group_room'
+                        ? `${activeChannel.participantNames.length} участников · ${activeChannel.onlineCount} в сети`
+                        : `в сети · ${escapeHtml(ROLE_LABELS[snapshot.session.role])} ↔ ${escapeHtml(activeChannel.participantNames[0] || '')}`
+                  }
+                </div>
+              </div>
+            </div>
+
+            <div class="tg-chat-header-actions">
+              <button
+                type="button"
+                class="tg-hdr-icon-btn ${ui.adminCommMsgSearchOpen ? 'is-active' : ''}"
+                id="tg-msg-search-toggle-btn"
+                title="Поиск в чате"
+              >
+                🔍
+              </button>
+              <button
+                type="button"
+                class="tg-hdr-icon-btn ${activeChannel.isPinned ? 'is-active' : ''}"
+                id="tg-pin-channel-btn"
+                title="${activeChannel.isPinned ? 'Открепить чат' : 'Закрепить чат сверху'}"
+              >
+                📌
+              </button>
+              <button
+                type="button"
+                class="tg-hdr-icon-btn ${activeChannel.muted ? 'is-active' : ''}"
+                id="tg-mute-channel-btn"
+                title="${activeChannel.muted ? 'Включить уведомления' : 'Отключить уведомления'}"
+              >
+                ${activeChannel.muted ? '🔕' : '🔔'}
+              </button>
+              <button type="button" class="btn btn-outline btn-sm" id="tg-sim-reply-btn" title="Тест входящего ответа от собеседника">
+                Ответ собеседника
+              </button>
+              <button type="button" class="btn btn-outline btn-sm" data-channel-call="audio" title="Аудиозвонок">${ICONS.phone}</button>
+              <button type="button" class="btn btn-outline btn-sm" data-channel-call="video" title="Видеозвонок">${ICONS.video}</button>
+              <button type="button" class="btn btn-cyan btn-sm" data-channel-call="group" title="Групповой звонок">${ICONS.users}</button>
+            </div>
+          </header>
+
+          ${
+            ui.adminCommMsgSearchOpen
+              ? `
+            <div class="tg-msg-search-bar">
+              <input
+                class="widget-input"
+                id="tg-msg-search-input"
+                value="${escapeHtml(ui.adminCommMsgSearch)}"
+                placeholder="Поиск по сообщениям в этом чате..."
+                style="flex:1;"
+              />
+              <button type="button" class="btn btn-outline btn-sm" id="tg-msg-search-clear-btn">Закрыть</button>
+            </div>
+          `
+              : ''
+          }
+
+          ${
+            pinnedMsg
+              ? `
+            <div class="tg-pinned-bar">
+              <button type="button" class="tg-pinned-jump" data-scroll-msg="${pinnedMsg.id}">
+                <span class="tg-pinned-label">Закреплённое сообщение</span>
+                <span class="tg-pinned-preview">
+                  ${escapeHtml(
+                    pinnedMsg.kind === 'voice'
+                      ? `🎤 Голосовое сообщение (${pinnedMsg.voiceDuration || '0:05'})`
+                      : pinnedMsg.kind === 'file'
+                        ? `📎 ${pinnedMsg.attachmentName || 'Файл'}`
+                        : pinnedMsg.text || ''
+                  )}
+                </span>
+              </button>
+              <button type="button" class="tg-pinned-unpin" data-pin-msg="${pinnedMsg.id}" title="Открепить">✕</button>
+            </div>
+          `
+              : ''
+          }
+
+          <div class="tg-feed" id="admin-comm-feed">
+            <div class="tg-date-divider"><span>Сегодня</span></div>
+            ${
+              messages.length === 0
+                ? `<div class="media-empty-cat" style="margin:auto;">Сообщений пока нет. Напишите что-нибудь или отправьте войс!</div>`
+                : messages
+                    .map((msg) => {
+                      const isSelf =
+                        activeChannel.kind === 'saved_messages' ||
+                        msg.senderRole === snapshot.session.role;
+                      if (msg.kind === 'call_log' && msg.callSummary) {
+                        return `
+                          <div class="admin-call-log-pill" id="msg-${msg.id}">
+                            <span>${msg.callSummary.mode === 'video' ? ICONS.video : ICONS.phone}</span>
+                            <span>${escapeHtml(msg.text || 'Звонок')} · ${formatCallTimer(msg.callSummary.durationSec)} · ${escapeHtml(msg.callSummary.participants.join(', '))}</span>
+                            <span style="opacity:0.7;">${escapeHtml(msg.time)}</span>
+                          </div>
+                        `;
+                      }
+
+                      const reactionsEntries = Object.entries(msg.reactions || {}).filter(
+                        ([, users]) => users.length > 0
+                      );
+                      const isImageFile =
+                        msg.kind === 'file' &&
+                        Boolean(msg.attachmentMimeType?.startsWith('image/')) &&
+                        Boolean(msg.attachmentDataUrl || localBlobPreviewUrls.get(msg.id));
+                      const imgSrc = localBlobPreviewUrls.get(msg.id) || msg.attachmentDataUrl || '';
+
+                      return `
+                        <div class="tg-msg-row ${isSelf ? 'is-out' : 'is-in'}" id="msg-${msg.id}">
+                          <article class="tg-bubble ${isSelf ? 'is-out' : 'is-in'} ${msg.pinned ? 'is-pinned' : ''}">
+                            ${
+                              !isSelf && activeChannel.kind === 'group_room'
+                                ? `<div class="tg-bubble-author">${escapeHtml(msg.senderName)}</div>`
+                                : ''
+                            }
+
+                            ${
+                              msg.replyToMessageId
+                                ? `
+                              <button type="button" class="tg-reply-quote" data-scroll-msg="${msg.replyToMessageId}">
+                                <span class="tg-reply-quote-author">${escapeHtml(msg.replyToSenderName || 'Сообщение')}</span>
+                                <span class="tg-reply-quote-text">${escapeHtml(msg.replyToPreview || '...')}</span>
+                              </button>
+                            `
+                                : ''
+                            }
+
+                            ${
+                              msg.kind === 'voice'
+                                ? `
+                              <div class="admin-voice-row">
+                                <button
+                                  type="button"
+                                  class="admin-voice-play-btn ${ui.adminCommPlayingVoiceId === msg.id ? 'is-playing' : ''}"
+                                  data-play-admin-voice="${msg.id}"
+                                  aria-label="${ui.adminCommPlayingVoiceId === msg.id ? 'Пауза' : 'Слушать войс'}"
+                                >
+                                  ${ui.adminCommPlayingVoiceId === msg.id ? ICONS.pause : ICONS.play}
+                                </button>
+                                <div class="admin-voice-wave-wrap">
+                                  <div class="admin-voice-wave ${ui.adminCommPlayingVoiceId === msg.id ? 'is-playing' : ''}">
+                                    <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                                  </div>
+                                  <div class="admin-voice-meta-line">
+                                    <strong>Войс · ${escapeHtml(msg.voiceDuration || '0:05')}</strong>
+                                    <span>${escapeHtml(msg.voiceFileName || 'voice.webm')}</span>
+                                  </div>
+                                </div>
+                              </div>
+                            `
+                                : msg.kind === 'file'
+                                  ? `
+                              <div class="tg-attachment-box">
+                                ${
+                                  isImageFile && imgSrc
+                                    ? `<img class="tg-attachment-img" src="${imgSrc}" alt="${escapeHtml(msg.attachmentName || 'Фото')}" />`
+                                    : `<div class="tg-attachment-file">
+                                        <span class="tg-attachment-icon">📎</span>
+                                        <div style="min-width:0;">
+                                          <div class="tg-attachment-name">${escapeHtml(msg.attachmentName || 'Файл')}</div>
+                                          <div class="tg-attachment-size">${escapeHtml(msg.attachmentSizeLabel || '')}</div>
+                                        </div>
+                                      </div>`
+                                }
+                              </div>
+                            `
+                                  : ''
+                            }
+
+                            ${msg.text ? `<div class="tg-bubble-text">${escapeHtml(msg.text)}</div>` : ''}
+
+                            ${
+                              reactionsEntries.length > 0
+                                ? `
+                              <div class="tg-reactions-row">
+                                ${reactionsEntries
+                                  .map(([emoji, users]) => {
+                                    const reactedBySelf = users.includes(selfActorName);
+                                    return `
+                                      <button
+                                        type="button"
+                                        class="tg-reaction-pill ${reactedBySelf ? 'is-mine' : ''}"
+                                        data-react-msg="${msg.id}"
+                                        data-react-emoji="${emoji}"
+                                        title="${escapeHtml(users.join(', '))}"
+                                      >${emoji} <span>${users.length}</span></button>
+                                    `;
+                                  })
+                                  .join('')}
+                              </div>
+                            `
+                                : ''
+                            }
+
+                            <div class="tg-bubble-footer">
+                              ${msg.pinned ? '<span title="Закреплено">📌</span>' : ''}
+                              ${msg.editedAt ? '<span>изм.</span>' : ''}
+                              <span>${escapeHtml(msg.time)}</span>
+                              ${isSelf ? `<span class="tg-checks">${msg.status === 'read' ? '✓✓' : '✓'}</span>` : ''}
+                            </div>
+
+                            ${
+                              ui.adminCommReactionPickerId === msg.id
+                                ? `
+                              <div class="tg-reaction-picker">
+                                ${reactionPalette
+                                  .map(
+                                    (em) =>
+                                      `<button type="button" class="tg-reaction-pick-btn" data-react-msg="${msg.id}" data-react-emoji="${em}">${em}</button>`
+                                  )
+                                  .join('')}
+                              </div>
+                            `
+                                : ''
+                            }
+                          </article>
+
+                          <div class="tg-msg-actions">
+                            <button type="button" class="tg-msg-act-btn" data-reply-msg="${msg.id}" title="Ответить">↩</button>
+                            <button type="button" class="tg-msg-act-btn" data-open-react-msg="${msg.id}" title="Реакция">☺</button>
+                            <button type="button" class="tg-msg-act-btn" data-pin-msg="${msg.id}" title="${msg.pinned ? 'Открепить' : 'Закрепить'}">📌</button>
+                            ${
+                              isSelf && msg.kind === 'text'
+                                ? `<button type="button" class="tg-msg-act-btn" data-edit-msg="${msg.id}" title="Редактировать">✎</button>`
+                                : ''
+                            }
+                            ${
+                              isSelf
+                                ? `<button type="button" class="tg-msg-act-btn is-del" data-delete-msg="${msg.id}" title="Удалить">✕</button>`
+                                : ''
+                            }
+                          </div>
+                        </div>
+                      `;
+                    })
+                    .join('')
+            }
+          </div>
+
+          ${
+            replyTarget
+              ? `
+            <div class="tg-composer-context-bar">
+              <div class="tg-composer-context-info">
+                <span class="tg-composer-context-title">Ответ для ${escapeHtml(replyTarget.senderName)}</span>
+                <span class="tg-composer-context-text">${escapeHtml(
+                  replyTarget.kind === 'voice'
+                    ? `🎤 Голосовое сообщение (${replyTarget.voiceDuration || '0:05'})`
+                    : replyTarget.kind === 'file'
+                      ? `📎 ${replyTarget.attachmentName || 'Файл'}`
+                      : replyTarget.text || ''
+                )}</span>
+              </div>
+              <button type="button" class="tg-pinned-unpin" id="tg-cancel-reply-btn">✕</button>
+            </div>
+          `
+              : ''
+          }
+
+          ${
+            editingTarget
+              ? `
+            <div class="tg-composer-context-bar is-edit">
+              <div class="tg-composer-context-info">
+                <span class="tg-composer-context-title">Редактирование сообщения</span>
+                <span class="tg-composer-context-text">${escapeHtml(editingTarget.text || '')}</span>
+              </div>
+              <button type="button" class="tg-pinned-unpin" id="tg-cancel-edit-btn">✕</button>
+            </div>
+          `
+              : ''
+          }
+
+          ${
+            ui.adminCommVoiceRecording
+              ? `
+            <div class="admin-voice-recorder-bar" style="margin:0 12px 8px;">
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <span class="admin-call-live-pill">
+                  <span class="admin-call-live-dot"></span>
+                  <span>${ui.adminCommVoicePaused ? 'Пауза войса' : 'Запись войса'}</span>
+                </span>
+                <strong class="is-mono" id="admin-voice-timer">${formatMediaDuration(ui.adminCommVoiceElapsedMs)} / 3:00</strong>
+                <span style="font-size:12px; color:var(--text-secondary);">${escapeHtml(ui.adminCommVoiceStatus || 'Говорите в микрофон...')}</span>
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-outline btn-sm" id="admin-voice-pause-btn">${ui.adminCommVoicePaused ? 'Продолжить' : 'Пауза'}</button>
+                <button type="button" class="btn btn-primary btn-sm" id="admin-voice-send-btn">Отправить войс</button>
+                <button type="button" class="btn btn-danger-ghost btn-sm" id="admin-voice-cancel-btn">Отмена</button>
+              </div>
+            </div>
+          `
+              : ''
+          }
+
+          <form id="admin-comm-form" class="tg-composer">
+            <label class="tg-composer-icon-btn" title="Прикрепить фото, файл или аудио">
+              <span>📎</span>
+              <input type="file" id="admin-voice-file-input" accept="image/*,audio/*,video/*,.pdf,.txt,.doc,.docx,.zip" style="display:none;" />
+            </label>
+            <input
+              class="tg-composer-input"
+              id="admin-comm-input"
+              value="${editingTarget ? escapeHtml(ui.adminCommEditingText) : ''}"
+              placeholder="${editingTarget ? 'Измените текст сообщения...' : `Сообщение в «${escapeHtml(activeChannel.title)}»...`}"
+            />
+            <button
+              type="button"
+              class="tg-composer-icon-btn ${ui.adminCommVoiceRecording ? 'is-recording' : ''}"
+              id="admin-voice-record-btn"
+              title="Записать голосовой войс"
+            >
+              ${ICONS.mic}
+            </button>
+            <button class="tg-send-btn" type="submit" title="${editingTarget ? 'Сохранить' : 'Отправить'}">
+              ${editingTarget ? '✓' : '➤'}
+            </button>
+          </form>
+        `
+            : `<div class="media-empty-cat" style="margin:auto;">Выберите чат слева или создайте новый диалог.</div>`
+        }
+      </section>
+    </div>
+  `;
+}
+
 function renderApp(snapshot: ClientSnapshotState): void {
   const root = document.getElementById('app');
   if (!root) return;
@@ -4880,7 +5693,12 @@ function renderApp(snapshot: ClientSnapshotState): void {
   if (!allowedTabs.includes(ui.activeTab)) {
     ui.activeTab = allowedTabs[0];
   }
-  const visibleTabs = TAB_META.filter((t) => allowedTabs.includes(t.id));
+  const resolvedTabMeta = TAB_META.map((t) =>
+    t.id === 'contact-admin'
+      ? { ...t, label: snapshot.adminCommTabLabel || t.label }
+      : t
+  );
+  const visibleTabs = resolvedTabMeta.filter((t) => allowedTabs.includes(t.id));
 
   const { accounts, contacts, pulseEvents, aiWorkers, postCampaigns } = applyRolePartition(snapshot);
   const activeTabMeta = visibleTabs.find((t) => t.id === ui.activeTab) || visibleTabs[0];
@@ -4918,13 +5736,37 @@ function renderApp(snapshot: ClientSnapshotState): void {
     case 'posts':
       workspaceHtml = renderPostsTab(snapshot, accounts, postCampaigns);
       break;
+    case 'contact-admin':
+      workspaceHtml = renderContactAdminTab(snapshot);
+      break;
     case 'settings':
       workspaceHtml = renderSettingsTab(snapshot);
       break;
   }
 
   const showCustomTitlebar = platformCtx.isTauri && !platformCtx.isMobile;
+  const contactAdminTab = visibleTabs.find((t) => t.id === 'contact-admin') ?? null;
   const settingsTab = visibleTabs.find((t) => t.id === 'settings') ?? null;
+  const adminUnreadCount = snapshot.adminCommChannels.reduce((sum, ch) => sum + ch.unreadCount, 0);
+  const activeCallBannerHtml =
+    snapshot.activeAdminCall && ui.activeTab !== 'contact-admin'
+      ? `
+      <div class="admin-call-floating-bar">
+        <div style="display:flex; align-items:center; gap:9px; min-width:0;">
+          <span class="admin-call-live-pill">
+            <span class="admin-call-live-dot"></span>
+            <span>${snapshot.activeAdminCall.isGroup ? 'Групповой звонок' : 'Звонок'}</span>
+          </span>
+          <strong style="font-size:12.5px; color:#fff7ee; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(snapshot.activeAdminCall.title)}</strong>
+          <span class="admin-call-timer" id="admin-call-timer-text">${formatCallTimer(ui.adminCommCallElapsedSec)}</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <button type="button" class="btn btn-outline btn-sm" id="admin-call-return-btn" style="color:#fff7ee; border-color:rgba(255,240,224,0.34);">Открыть</button>
+          <button type="button" class="admin-call-ctrl-btn is-hangup" id="admin-call-end-btn" style="padding:5px 10px; font-size:11.5px;">Завершить</button>
+        </div>
+      </div>
+    `
+      : '';
   const canGoBack = ui.tabHistoryIndex > 0;
   const canGoForward = ui.tabHistoryIndex < ui.tabHistory.length - 1;
 
@@ -5054,6 +5896,25 @@ function renderApp(snapshot: ClientSnapshotState): void {
 
         <div class="sidebar-footer">
           ${
+            contactAdminTab
+              ? `
+            <button class="nav-item is-contact-admin-footer ${ui.activeTab === 'contact-admin' ? 'is-active' : ''}" type="button" data-tab="contact-admin" data-tooltip="${escapeHtml(contactAdminTab.label)}">
+              <span class="nav-item-icon">${ICONS['contact-admin']}</span>
+              <span class="nav-item-label">${escapeHtml(contactAdminTab.label)}</span>
+              <span class="nav-item-meta">
+                ${
+                  snapshot.activeAdminCall
+                    ? `<span class="status-dot is-online" title="Идёт звонок"></span>`
+                    : adminUnreadCount > 0
+                      ? `<span class="nav-count-pill">${adminUnreadCount}</span>`
+                      : ''
+                }
+              </span>
+            </button>
+          `
+              : ''
+          }
+          ${
             settingsTab
               ? `
             <button class="nav-item ${ui.activeTab === 'settings' ? 'is-active' : ''}" type="button" data-tab="settings" data-tooltip="${escapeHtml(settingsTab.label)}">
@@ -5099,6 +5960,7 @@ function renderApp(snapshot: ClientSnapshotState): void {
               </div>
             </div>
           </header>
+          ${activeCallBannerHtml}
           ${workspaceHtml}
         </main>
       </div>
@@ -5119,7 +5981,9 @@ function renderApp(snapshot: ClientSnapshotState): void {
                       ? `<span class="mobile-tab-badge">${contacts.length}</span>`
                       : tab.id === 'posts'
                         ? `<span class="mobile-tab-badge">${postCampaigns.length}</span>`
-                        : '';
+                        : tab.id === 'contact-admin' && (snapshot.activeAdminCall || adminUnreadCount > 0)
+                          ? `<span class="mobile-tab-badge">${snapshot.activeAdminCall ? '●' : adminUnreadCount}</span>`
+                          : '';
           return `
             <button
               type="button"
@@ -7818,6 +8682,820 @@ function bindEvents(): void {
       showToast(ui.aiProviderTestResult);
     }
     renderApp(syncClient.getState());
+  });
+
+  // ==========================================================================
+  // ADMIN COMMUNICATIONS (Chat, Voices, 1-on-1 & Group Calls)
+  // ==========================================================================
+  const attachAdminCallLocalVideo = () => {
+    const vid = document.getElementById('admin-call-local-video') as HTMLVideoElement | null;
+    if (vid && adminCallStream) {
+      if (vid.srcObject !== adminCallStream) {
+        vid.srcObject = adminCallStream;
+      }
+      void vid.play().catch(() => {});
+    }
+  };
+  attachAdminCallLocalVideo();
+
+  const stopAdminCallMedia = () => {
+    if (adminCallTimerId) {
+      clearInterval(adminCallTimerId);
+      adminCallTimerId = null;
+    }
+    if (adminCallStream) {
+      adminCallStream.getTracks().forEach((t) => t.stop());
+      adminCallStream = null;
+    }
+  };
+
+  const stopAdminVoiceCapture = () => {
+    if (adminVoiceTimerId) {
+      clearInterval(adminVoiceTimerId);
+      adminVoiceTimerId = null;
+    }
+    if (adminVoiceRecorder && adminVoiceRecorder.state !== 'inactive') {
+      try {
+        adminVoiceRecorder.onstop = null;
+        adminVoiceRecorder.stop();
+      } catch {
+        // Ignore stop error
+      }
+    }
+    adminVoiceRecorder = null;
+    if (adminVoiceStream) {
+      adminVoiceStream.getTracks().forEach((t) => t.stop());
+      adminVoiceStream = null;
+    }
+    ui.adminCommVoiceRecording = false;
+    ui.adminCommVoicePaused = false;
+    ui.adminCommVoiceElapsedMs = 0;
+  };
+
+  const launchAdminCallFlow = async (opts: {
+    channelId: string;
+    mode: 'audio' | 'video';
+    isGroup: boolean;
+  }) => {
+    stopAdminCallMedia();
+    ui.adminCommCallElapsedSec = 0;
+    ui.adminCommChannelId = opts.channelId;
+
+    if (typeof navigator !== 'undefined' && typeof navigator.mediaDevices?.getUserMedia === 'function') {
+      try {
+        const res = await acquireStudioMediaStream(opts.mode === 'video' ? 'circle' : 'voice');
+        adminCallStream = res.stream;
+      } catch {
+        // Continue cleanly in call UI even if camera/mic is unavailable or denied
+      }
+    }
+
+    await syncClient.startAdminCall({
+      channelId: opts.channelId,
+      mode: opts.mode,
+      isGroup: opts.isGroup,
+    });
+
+    adminCallTimerId = setInterval(() => {
+      if (!syncClient.getState().activeAdminCall) {
+        stopAdminCallMedia();
+        return;
+      }
+      ui.adminCommCallElapsedSec += 1;
+      const timerEl = document.getElementById('admin-call-timer-text');
+      if (timerEl) {
+        timerEl.textContent = formatCallTimer(ui.adminCommCallElapsedSec);
+      }
+    }, 1000);
+
+    renderApp(syncClient.getState());
+    attachAdminCallLocalVideo();
+    showToast(
+      opts.isGroup
+        ? 'Групповой звонок запущен'
+        : opts.mode === 'video'
+          ? 'Видеозвонок админу запущен'
+          : 'Аудиозвонок админу запущен'
+    );
+  };
+
+  const bindChannelListClick = () => {
+    document.querySelectorAll<HTMLElement>('[data-select-admin-channel]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const chId = btn.dataset.selectAdminChannel || '';
+        if (!chId) return;
+        ui.adminCommChannelId = chId;
+        ui.adminCommMobileView = 'chat';
+        ui.adminCommReactionPickerId = null;
+        ui.adminCommReplyToId = null;
+        ui.adminCommEditingMsgId = null;
+        syncClient.markAdminChannelRead(chId);
+        renderApp(syncClient.getState());
+        const feed = document.getElementById('admin-comm-feed');
+        if (feed) feed.scrollTop = feed.scrollHeight;
+      });
+    });
+  };
+  bindChannelListClick();
+
+  document.getElementById('tg-mobile-back-btn')?.addEventListener('click', () => {
+    ui.adminCommMobileView = 'list';
+    renderApp(syncClient.getState());
+  });
+
+  document.getElementById('tg-chat-search-input')?.addEventListener('input', (ev) => {
+    ui.adminCommSearch = (ev.target as HTMLInputElement).value;
+    const listEl = document.querySelector('.tg-chat-list');
+    if (listEl) {
+      const tmp = document.createElement('div');
+      tmp.innerHTML = renderContactAdminTab(syncClient.getState());
+      const nextList = tmp.querySelector('.tg-chat-list');
+      if (nextList) {
+        listEl.innerHTML = nextList.innerHTML;
+        bindChannelListClick();
+      }
+    }
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-tg-folder]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const folder = btn.dataset.tgFolder as 'all' | 'direct' | 'groups' | 'unread';
+      if (!folder) return;
+      ui.adminCommFolder = folder;
+      renderApp(syncClient.getState());
+    });
+  });
+
+  document.getElementById('tg-new-chat-btn')?.addEventListener('click', () => {
+    ui.adminCommNewChatOpen = !ui.adminCommNewChatOpen;
+    if (ui.adminCommNewChatOpen) ui.adminCommGroupFormOpen = false;
+    renderApp(syncClient.getState());
+  });
+
+  document.getElementById('tg-close-new-chat-btn')?.addEventListener('click', () => {
+    ui.adminCommNewChatOpen = false;
+    renderApp(syncClient.getState());
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-tg-start-dm]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const name = btn.dataset.tgStartDm || '';
+      const role = (btn.dataset.tgStartRole as TeamRole) || 'operator';
+      if (!name) return;
+      const ch = syncClient.createDirectPeerChat(name, role);
+      ui.adminCommChannelId = ch.id;
+      ui.adminCommNewChatOpen = false;
+      ui.adminCommMobileView = 'chat';
+      syncClient.markAdminChannelRead(ch.id);
+      renderApp(syncClient.getState());
+    });
+  });
+
+  document.getElementById('tg-custom-dm-form')?.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const name = (document.getElementById('tg-custom-dm-name') as HTMLInputElement | null)?.value.trim() || '';
+    const role =
+      ((document.getElementById('tg-custom-dm-role') as HTMLSelectElement | null)?.value as TeamRole) ||
+      'operator';
+    if (!name) return;
+    const ch = syncClient.createDirectPeerChat(name, role);
+    ui.adminCommChannelId = ch.id;
+    ui.adminCommNewChatOpen = false;
+    ui.adminCommMobileView = 'chat';
+    renderApp(syncClient.getState());
+  });
+
+  document.getElementById('tg-msg-search-toggle-btn')?.addEventListener('click', () => {
+    ui.adminCommMsgSearchOpen = !ui.adminCommMsgSearchOpen;
+    if (!ui.adminCommMsgSearchOpen) ui.adminCommMsgSearch = '';
+    renderApp(syncClient.getState());
+    if (ui.adminCommMsgSearchOpen) {
+      setTimeout(() => (document.getElementById('tg-msg-search-input') as HTMLInputElement | null)?.focus(), 10);
+    }
+  });
+
+  document.getElementById('tg-msg-search-clear-btn')?.addEventListener('click', () => {
+    ui.adminCommMsgSearchOpen = false;
+    ui.adminCommMsgSearch = '';
+    renderApp(syncClient.getState());
+  });
+
+  document.getElementById('tg-msg-search-input')?.addEventListener('input', (ev) => {
+    ui.adminCommMsgSearch = (ev.target as HTMLInputElement).value;
+    const feedEl = document.getElementById('admin-comm-feed');
+    if (feedEl) {
+      const tmp = document.createElement('div');
+      tmp.innerHTML = renderContactAdminTab(syncClient.getState());
+      const nextFeed = tmp.querySelector('#admin-comm-feed');
+      if (nextFeed) {
+        feedEl.innerHTML = nextFeed.innerHTML;
+      }
+    }
+  });
+
+  document.getElementById('tg-pin-channel-btn')?.addEventListener('click', () => {
+    syncClient.togglePinChannel(ui.adminCommChannelId);
+    renderApp(syncClient.getState());
+  });
+
+  document.getElementById('tg-mute-channel-btn')?.addEventListener('click', () => {
+    syncClient.toggleMuteChannel(ui.adminCommChannelId);
+    renderApp(syncClient.getState());
+  });
+
+  document.getElementById('tg-sim-reply-btn')?.addEventListener('click', async () => {
+    await syncClient.simulatePeerReply(ui.adminCommChannelId);
+    renderApp(syncClient.getState());
+    const feed = document.getElementById('admin-comm-feed');
+    if (feed) feed.scrollTop = feed.scrollHeight;
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-reply-msg]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ui.adminCommReplyToId = btn.dataset.replyMsg || null;
+      ui.adminCommEditingMsgId = null;
+      renderApp(syncClient.getState());
+      setTimeout(() => (document.getElementById('admin-comm-input') as HTMLInputElement | null)?.focus(), 10);
+    });
+  });
+
+  document.getElementById('tg-cancel-reply-btn')?.addEventListener('click', () => {
+    ui.adminCommReplyToId = null;
+    renderApp(syncClient.getState());
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-edit-msg]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const msgId = btn.dataset.editMsg || '';
+      const list = syncClient.getState().adminCommMessages[ui.adminCommChannelId] ?? [];
+      const target = list.find((m) => m.id === msgId);
+      if (!target) return;
+      ui.adminCommEditingMsgId = msgId;
+      ui.adminCommEditingText = target.text || '';
+      ui.adminCommReplyToId = null;
+      renderApp(syncClient.getState());
+      setTimeout(() => (document.getElementById('admin-comm-input') as HTMLInputElement | null)?.focus(), 10);
+    });
+  });
+
+  document.getElementById('tg-cancel-edit-btn')?.addEventListener('click', () => {
+    ui.adminCommEditingMsgId = null;
+    ui.adminCommEditingText = '';
+    renderApp(syncClient.getState());
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-delete-msg]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const msgId = btn.dataset.deleteMsg || '';
+      if (!msgId) return;
+      await syncClient.deleteAdminCommMessage(ui.adminCommChannelId, msgId);
+      showToast('Сообщение удалено');
+      renderApp(syncClient.getState());
+    });
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-open-react-msg]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const msgId = btn.dataset.openReactMsg || '';
+      ui.adminCommReactionPickerId = ui.adminCommReactionPickerId === msgId ? null : msgId;
+      renderApp(syncClient.getState());
+    });
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-react-msg]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const msgId = btn.dataset.reactMsg || '';
+      const emoji = btn.dataset.reactEmoji || '';
+      if (!msgId || !emoji) return;
+      ui.adminCommReactionPickerId = null;
+      await syncClient.toggleAdminMessageReaction(ui.adminCommChannelId, msgId, emoji);
+      renderApp(syncClient.getState());
+    });
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-pin-msg]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const msgId = btn.dataset.pinMsg || '';
+      if (!msgId) return;
+      await syncClient.togglePinAdminMessage(ui.adminCommChannelId, msgId);
+      showToast('Закреп обновлён');
+      renderApp(syncClient.getState());
+    });
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-scroll-msg]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const msgId = btn.dataset.scrollMsg || '';
+      const el = document.getElementById(`msg-${msgId}`);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.classList.add('is-flash');
+        setTimeout(() => el.classList.remove('is-flash'), 1200);
+      }
+    });
+  });
+
+  document.getElementById('admin-comm-rename-toggle-btn')?.addEventListener('click', () => {
+    ui.adminCommRenameOpen = !ui.adminCommRenameOpen;
+    renderApp(syncClient.getState());
+  });
+
+  document.getElementById('admin-comm-rename-cancel-btn')?.addEventListener('click', () => {
+    ui.adminCommRenameOpen = false;
+    renderApp(syncClient.getState());
+  });
+
+  document.getElementById('admin-comm-rename-form')?.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const val = (document.getElementById('admin-comm-rename-input') as HTMLInputElement | null)?.value || '';
+    const savedLabel = syncClient.setAdminCommTabLabel(val);
+    ui.adminCommRenameOpen = false;
+    showToast(`Вкладка переименована: «${savedLabel}»`);
+    renderApp(syncClient.getState());
+  });
+
+  document.getElementById('admin-comm-new-group-btn')?.addEventListener('click', () => {
+    ui.adminCommGroupFormOpen = !ui.adminCommGroupFormOpen;
+    if (ui.adminCommGroupFormOpen) ui.adminCommNewChatOpen = false;
+    renderApp(syncClient.getState());
+  });
+
+  document.getElementById('admin-comm-cancel-group-btn')?.addEventListener('click', () => {
+    ui.adminCommGroupFormOpen = false;
+    renderApp(syncClient.getState());
+  });
+
+  document.getElementById('admin-comm-create-group-form')?.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const title = (document.getElementById('admin-grp-title') as HTMLInputElement | null)?.value.trim() || '';
+    const membersRaw =
+      (document.getElementById('admin-grp-members') as HTMLInputElement | null)?.value || '';
+    const members = membersRaw
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const created = syncClient.createAdminGroupRoom(title, members);
+    ui.adminCommChannelId = created.id;
+    ui.adminCommGroupFormOpen = false;
+    ui.adminCommMobileView = 'chat';
+    showToast(`Создана группа «${created.title}»`);
+    renderApp(syncClient.getState());
+  });
+
+  document.getElementById('admin-comm-form')?.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const input = document.getElementById('admin-comm-input') as HTMLInputElement | null;
+    const text = input?.value.trim() || '';
+    if (!text) return;
+    try {
+      if (ui.adminCommEditingMsgId) {
+        await syncClient.editAdminCommMessage(ui.adminCommChannelId, ui.adminCommEditingMsgId, text);
+        ui.adminCommEditingMsgId = null;
+        ui.adminCommEditingText = '';
+        showToast('Сообщение изменено');
+      } else {
+        await syncClient.sendAdminCommMessage({
+          channelId: ui.adminCommChannelId,
+          kind: 'text',
+          text,
+          ...(ui.adminCommReplyToId ? { replyToMessageId: ui.adminCommReplyToId } : {}),
+        });
+        ui.adminCommReplyToId = null;
+      }
+      renderApp(syncClient.getState());
+      const feed = document.getElementById('admin-comm-feed');
+      if (feed) feed.scrollTop = feed.scrollHeight;
+      setTimeout(() => (document.getElementById('admin-comm-input') as HTMLInputElement | null)?.focus(), 10);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Ошибка отправки сообщения');
+    }
+  });
+
+  document.getElementById('admin-voice-record-btn')?.addEventListener('click', async () => {
+    if (ui.adminCommVoiceRecording) return;
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      showToast(
+        isCaptureSecure()
+          ? 'Микрофон не поддерживается в браузере — прикрепите аудиофайл кнопкой «Файл».'
+          : describeMediaCaptureError(null, false)
+      );
+      return;
+    }
+
+    try {
+      const { stream } = await acquireStudioMediaStream('voice');
+      adminVoiceStream = stream;
+      const supportedMime = getSupportedRecorderMimeType('voice');
+      const fallbackMime = chooseRecorderMimeType('voice');
+      const chunks: BlobPart[] = [];
+      let recorder: MediaRecorder;
+      try {
+        recorder = supportedMime
+          ? new MediaRecorder(stream, { mimeType: supportedMime })
+          : new MediaRecorder(stream);
+      } catch {
+        recorder = new MediaRecorder(stream);
+      }
+
+      adminVoiceRecorder = recorder;
+      adminVoiceAccumulatedMs = 0;
+      adminVoiceStartedAt = Date.now();
+      ui.adminCommVoiceRecording = true;
+      ui.adminCommVoicePaused = false;
+      ui.adminCommVoiceElapsedMs = 0;
+      ui.adminCommVoiceStatus = 'Запись голосового для админа...';
+
+      if (adminVoiceTimerId) clearInterval(adminVoiceTimerId);
+      adminVoiceTimerId = setInterval(() => {
+        if (!ui.adminCommVoiceRecording || ui.adminCommVoicePaused) return;
+        const elapsed = adminVoiceAccumulatedMs + (Date.now() - adminVoiceStartedAt);
+        ui.adminCommVoiceElapsedMs = elapsed;
+        const timerEl = document.getElementById('admin-voice-timer');
+        if (timerEl) timerEl.textContent = `${formatMediaDuration(elapsed)} / 3:00`;
+        if (elapsed >= 180_000 && adminVoiceRecorder && adminVoiceRecorder.state !== 'inactive') {
+          adminVoiceRecorder.stop();
+        }
+      }, 200);
+
+      recorder.ondataavailable = (event) => {
+        if (event.data && event.data.size > 0) chunks.push(event.data);
+      };
+
+      recorder.onstop = async () => {
+        const totalMs = Math.max(
+          1000,
+          adminVoiceAccumulatedMs + (ui.adminCommVoicePaused ? 0 : Date.now() - adminVoiceStartedAt)
+        );
+        const mimeType = recorder.mimeType || supportedMime || fallbackMime;
+        const blob = new Blob(chunks, { type: mimeType });
+        stopAdminVoiceCapture();
+
+        if (blob.size === 0) {
+          showToast('Пустой войс — удерживайте запись хотя бы 1 секунду');
+          renderApp(syncClient.getState());
+          return;
+        }
+
+        const dur = formatMediaDuration(totalMs);
+        const fileName = buildRecorderFileName('voice', mimeType);
+        const blobUrl = URL.createObjectURL(blob);
+
+        let voiceDataUrl: string | undefined;
+        try {
+          voiceDataUrl = await new Promise<string | undefined>((resolve) => {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+              resolve(
+                typeof reader.result === 'string' && reader.result.length < 450_000
+                  ? reader.result
+                  : undefined
+              );
+            };
+            reader.onerror = () => resolve(undefined);
+            reader.readAsDataURL(blob);
+          });
+        } catch {
+          voiceDataUrl = undefined;
+        }
+
+        const sent = await syncClient.sendAdminCommMessage({
+          channelId: ui.adminCommChannelId,
+          kind: 'voice',
+          voiceDuration: dur,
+          voiceFileName: fileName,
+          voiceMimeType: mimeType,
+          ...(voiceDataUrl ? { voiceDataUrl } : {}),
+        });
+        localBlobPreviewUrls.set(sent.id, blobUrl);
+        await saveRecordedBlob(sent.id, blob);
+        showToast(`Войс (${dur}) отправлен`);
+        renderApp(syncClient.getState());
+        const feed = document.getElementById('admin-comm-feed');
+        if (feed) feed.scrollTop = feed.scrollHeight;
+      };
+
+      try {
+        recorder.start(250);
+      } catch {
+        recorder.start();
+      }
+      renderApp(syncClient.getState());
+    } catch (err) {
+      stopAdminVoiceCapture();
+      showToast(describeMediaCaptureError(err, isCaptureSecure()));
+      renderApp(syncClient.getState());
+    }
+  });
+
+  document.getElementById('admin-voice-pause-btn')?.addEventListener('click', () => {
+    if (!adminVoiceRecorder) return;
+    if (adminVoiceRecorder.state === 'recording' && typeof adminVoiceRecorder.pause === 'function') {
+      adminVoiceRecorder.pause();
+      adminVoiceAccumulatedMs += Date.now() - adminVoiceStartedAt;
+      ui.adminCommVoicePaused = true;
+      ui.adminCommVoiceStatus = 'Запись на паузе';
+      renderApp(syncClient.getState());
+    } else if (adminVoiceRecorder.state === 'paused' && typeof adminVoiceRecorder.resume === 'function') {
+      adminVoiceRecorder.resume();
+      adminVoiceStartedAt = Date.now();
+      ui.adminCommVoicePaused = false;
+      ui.adminCommVoiceStatus = 'Запись продолжается...';
+      renderApp(syncClient.getState());
+    }
+  });
+
+  document.getElementById('admin-voice-send-btn')?.addEventListener('click', () => {
+    if (adminVoiceRecorder && adminVoiceRecorder.state !== 'inactive') {
+      try {
+        adminVoiceRecorder.requestData?.();
+      } catch {
+        // Ignore if unsupported
+      }
+      adminVoiceRecorder.stop();
+    }
+  });
+
+  document.getElementById('admin-voice-cancel-btn')?.addEventListener('click', () => {
+    stopAdminVoiceCapture();
+    showToast('Запись войса отменена');
+    renderApp(syncClient.getState());
+  });
+
+  document.getElementById('admin-voice-file-input')?.addEventListener('change', async (ev) => {
+    const file = (ev.target as HTMLInputElement).files?.[0];
+    if (!file) return;
+    const blobUrl = URL.createObjectURL(file);
+    let fileDataUrl: string | undefined;
+    try {
+      fileDataUrl = await new Promise<string | undefined>((resolve) => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          resolve(
+            typeof reader.result === 'string' && reader.result.length < 450_000
+              ? reader.result
+              : undefined
+          );
+        };
+        reader.onerror = () => resolve(undefined);
+        reader.readAsDataURL(file);
+      });
+    } catch {
+      fileDataUrl = undefined;
+    }
+
+    const isAudio = file.type.startsWith('audio/');
+    const sizeLabel =
+      file.size >= 1_048_576
+        ? `${(file.size / 1_048_576).toFixed(1)} МБ`
+        : `${Math.max(1, Math.round(file.size / 1024))} КБ`;
+
+    const sent = isAudio
+      ? await syncClient.sendAdminCommMessage({
+          channelId: ui.adminCommChannelId,
+          kind: 'voice',
+          text: `Аудиофайл: ${file.name}`,
+          voiceDuration: '0:15',
+          voiceFileName: file.name,
+          voiceMimeType: file.type || 'audio/mpeg',
+          ...(fileDataUrl ? { voiceDataUrl: fileDataUrl } : {}),
+          ...(ui.adminCommReplyToId ? { replyToMessageId: ui.adminCommReplyToId } : {}),
+        })
+      : await syncClient.sendAdminCommMessage({
+          channelId: ui.adminCommChannelId,
+          kind: 'file',
+          attachmentName: file.name,
+          attachmentMimeType: file.type || 'application/octet-stream',
+          attachmentSizeLabel: sizeLabel,
+          ...(fileDataUrl ? { attachmentDataUrl: fileDataUrl } : {}),
+          ...(ui.adminCommReplyToId ? { replyToMessageId: ui.adminCommReplyToId } : {}),
+        });
+
+    ui.adminCommReplyToId = null;
+    localBlobPreviewUrls.set(sent.id, blobUrl);
+    await saveRecordedBlob(sent.id, file);
+    showToast(isAudio ? `Войс-файл «${file.name}» отправлен` : `Файл «${file.name}» отправлен`);
+    renderApp(syncClient.getState());
+    const feed = document.getElementById('admin-comm-feed');
+    if (feed) feed.scrollTop = feed.scrollHeight;
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-play-admin-voice]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const msgId = btn.dataset.playAdminVoice || '';
+      if (!msgId) return;
+
+      if (ui.adminCommPlayingVoiceId === msgId) {
+        activeAudioPlayer?.pause();
+        activeAudioPlayer = null;
+        ui.adminCommPlayingVoiceId = null;
+        renderApp(syncClient.getState());
+        return;
+      }
+
+      activeAudioPlayer?.pause();
+      activeAudioPlayer = null;
+      ui.adminCommPlayingVoiceId = msgId;
+
+      const messagesMap = syncClient.getState().adminCommMessages;
+      let targetMsg = null;
+      for (const list of Object.values(messagesMap)) {
+        const found = list.find((m) => m.id === msgId);
+        if (found) {
+          targetMsg = found;
+          break;
+        }
+      }
+
+      let src = localBlobPreviewUrls.get(msgId) || targetMsg?.voiceDataUrl || null;
+      if (!src) {
+        src = await loadRecordedBlobUrl(msgId);
+        if (src) localBlobPreviewUrls.set(msgId, src);
+      }
+
+      if (src) {
+        const audio = new Audio(src);
+        activeAudioPlayer = audio;
+        audio.onended = () => {
+          if (ui.adminCommPlayingVoiceId === msgId) {
+            ui.adminCommPlayingVoiceId = null;
+            renderApp(syncClient.getState());
+          }
+        };
+        void audio.play().catch(() => {});
+        renderApp(syncClient.getState());
+        return;
+      }
+
+      // Demo fallback chime for pre-seeded sample voices
+      try {
+        const AudioCtx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        if (AudioCtx) {
+          const ctx = new AudioCtx();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = 440;
+          gain.gain.setValueAtTime(0.06, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.4);
+        }
+      } catch {
+        // Ignore AudioContext block
+      }
+      renderApp(syncClient.getState());
+      setTimeout(() => {
+        if (ui.adminCommPlayingVoiceId === msgId) {
+          ui.adminCommPlayingVoiceId = null;
+          renderApp(syncClient.getState());
+        }
+      }, 1500);
+      showToast('Демо-войс: запишите свой войс кнопкой «Войс» для живого аудио');
+    });
+  });
+
+  document.getElementById('admin-call-audio-btn')?.addEventListener('click', () => {
+    const chId =
+      ui.adminCommChannelId === 'ch-team-group' ? 'ch-admin-direct' : ui.adminCommChannelId;
+    void launchAdminCallFlow({ channelId: chId, mode: 'audio', isGroup: false });
+  });
+
+  document.getElementById('admin-call-video-btn')?.addEventListener('click', () => {
+    const chId =
+      ui.adminCommChannelId === 'ch-team-group' ? 'ch-admin-direct' : ui.adminCommChannelId;
+    void launchAdminCallFlow({ channelId: chId, mode: 'video', isGroup: false });
+  });
+
+  document.getElementById('admin-call-group-btn')?.addEventListener('click', () => {
+    void launchAdminCallFlow({ channelId: 'ch-team-group', mode: 'video', isGroup: true });
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-quick-call-target]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.quickCallTarget || 'ch-admin-direct';
+      const mode = btn.dataset.quickCallMode === 'video' ? 'video' : 'audio';
+      void launchAdminCallFlow({
+        channelId: target,
+        mode,
+        isGroup: target === 'ch-team-group',
+      });
+    });
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-channel-call]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const kind = btn.dataset.channelCall;
+      const ch = syncClient
+        .getState()
+        .adminCommChannels.find((c) => c.id === ui.adminCommChannelId);
+      const isGroup = kind === 'group' || ch?.kind === 'group_room';
+      const mode = kind === 'audio' ? 'audio' : 'video';
+      void launchAdminCallFlow({
+        channelId: ui.adminCommChannelId,
+        mode,
+        isGroup,
+      });
+    });
+  });
+
+  document.getElementById('admin-call-toggle-mic-btn')?.addEventListener('click', () => {
+    const cur = syncClient.getState().activeAdminCall;
+    if (!cur) return;
+    const nextMuted = !cur.micMuted;
+    if (adminCallStream) {
+      adminCallStream.getAudioTracks().forEach((t) => {
+        t.enabled = !nextMuted;
+      });
+    }
+    syncClient.updateAdminCallControls({ micMuted: nextMuted });
+    renderApp(syncClient.getState());
+    attachAdminCallLocalVideo();
+  });
+
+  document.getElementById('admin-call-toggle-cam-btn')?.addEventListener('click', async () => {
+    const cur = syncClient.getState().activeAdminCall;
+    if (!cur) return;
+    const nextCam = !cur.cameraEnabled;
+    if (
+      nextCam &&
+      !adminCallStream?.getVideoTracks().length &&
+      typeof navigator.mediaDevices?.getUserMedia === 'function'
+    ) {
+      try {
+        const res = await acquireStudioMediaStream('circle');
+        adminCallStream?.getTracks().forEach((t) => t.stop());
+        adminCallStream = res.stream;
+      } catch {
+        // Keep simulated toggle if camera unavailable
+      }
+    } else if (adminCallStream) {
+      adminCallStream.getVideoTracks().forEach((t) => {
+        t.enabled = nextCam;
+      });
+    }
+    syncClient.updateAdminCallControls({ cameraEnabled: nextCam });
+    renderApp(syncClient.getState());
+    attachAdminCallLocalVideo();
+  });
+
+  document.getElementById('admin-call-toggle-spk-btn')?.addEventListener('click', () => {
+    const cur = syncClient.getState().activeAdminCall;
+    if (!cur) return;
+    syncClient.updateAdminCallControls({ speakerMuted: !cur.speakerMuted });
+    renderApp(syncClient.getState());
+    attachAdminCallLocalVideo();
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-invite-call-name]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const name = btn.dataset.inviteCallName || '';
+      if (!name) return;
+      void syncClient.inviteToAdminCall(name).then(() => {
+        showToast(`${name} добавлен(а) в групповой звонок`);
+        renderApp(syncClient.getState());
+        attachAdminCallLocalVideo();
+      });
+    });
+  });
+
+  document.getElementById('admin-call-custom-invite-form')?.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const input = document.getElementById('admin-call-custom-invite-input') as HTMLInputElement | null;
+    const name = input?.value.trim() || '';
+    if (!name) return;
+    void syncClient.inviteToAdminCall(name).then(() => {
+      showToast(`${name} добавлен(а) в групповой звонок`);
+      renderApp(syncClient.getState());
+      attachAdminCallLocalVideo();
+    });
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-toggle-peer-mute]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const pid = btn.dataset.togglePeerMute || '';
+      if (!pid) return;
+      syncClient.toggleRemoteParticipantMute(pid);
+      renderApp(syncClient.getState());
+      attachAdminCallLocalVideo();
+    });
+  });
+
+  document.getElementById('admin-call-return-btn')?.addEventListener('click', () => {
+    navigateToTab('contact-admin');
+  });
+
+  document.getElementById('admin-call-end-btn')?.addEventListener('click', () => {
+    const elapsed = Math.max(1, ui.adminCommCallElapsedSec);
+    stopAdminCallMedia();
+    ui.adminCommCallElapsedSec = 0;
+    void syncClient.endAdminCall(elapsed).then(() => {
+      showToast(`Звонок завершён (${formatCallTimer(elapsed)})`);
+      renderApp(syncClient.getState());
+    });
   });
 }
 

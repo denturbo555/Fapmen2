@@ -1,5 +1,7 @@
 import type {
   AccountConnectionSnapshot,
+  AdminCallSession,
+  AdminCommMessage,
   Contact,
   PlatformId,
   PulseEvent,
@@ -76,12 +78,41 @@ export type DistributionMetricsEvent = BaseWsEvent<
   }
 >;
 
+export type AdminCommMessageEvent = BaseWsEvent<
+  'admin_comm.message',
+  {
+    channelId: string;
+    message: AdminCommMessage;
+  }
+>;
+
+export type AdminCommMessageUpdatedEvent = BaseWsEvent<
+  'admin_comm.message_updated',
+  {
+    channelId: string;
+    messageId: string;
+    action: 'edited' | 'deleted' | 'reacted' | 'pinned';
+    message?: AdminCommMessage;
+    pinnedMessageId?: string | null;
+  }
+>;
+
+export type AdminCallUpdatedEvent = BaseWsEvent<
+  'admin_comm.call_updated',
+  {
+    call: AdminCallSession | null;
+  }
+>;
+
 export type ServerWsEvent =
   | AccountConnectionUpdatedEvent
   | ContactUpsertedEvent
   | ContactWarmupUpdatedEvent
   | MediaDispatchedEvent
   | PulseEmittedEvent
-  | DistributionMetricsEvent;
+  | DistributionMetricsEvent
+  | AdminCommMessageEvent
+  | AdminCommMessageUpdatedEvent
+  | AdminCallUpdatedEvent;
 
 export type ServerWsEventType = ServerWsEvent['type'];

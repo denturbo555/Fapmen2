@@ -506,6 +506,7 @@ test('role permissions enforce 5-tier hierarchy: Tech Admin -> Admin -> Worker G
     'girls',
     'admin-workers',
     'traffic',
+    'contact-admin',
     'settings',
   ]);
   assert.deepEqual([...getAllowedTabsForRole('owner')], [
@@ -513,6 +514,7 @@ test('role permissions enforce 5-tier hierarchy: Tech Admin -> Admin -> Worker G
     'girls',
     'admin-workers',
     'traffic',
+    'contact-admin',
     'settings',
   ]);
   assert.deepEqual([...getAllowedTabsForRole('worker_gl')], [
@@ -521,6 +523,7 @@ test('role permissions enforce 5-tier hierarchy: Tech Admin -> Admin -> Worker G
     'ai-chat',
     'media',
     'admin-workers',
+    'contact-admin',
     'settings',
   ]);
   assert.deepEqual([...getAllowedTabsForRole('girl')], [
@@ -529,9 +532,10 @@ test('role permissions enforce 5-tier hierarchy: Tech Admin -> Admin -> Worker G
     'ai-chat',
     'media',
     'admin-workers',
+    'contact-admin',
     'settings',
   ]);
-  assert.deepEqual([...getAllowedTabsForRole('operator')], ['profile', 'posts']);
+  assert.deepEqual([...getAllowedTabsForRole('operator')], ['profile', 'posts', 'contact-admin']);
 
   const client = new FapmenSyncClient();
   const state = client.getState();
@@ -694,3 +698,175 @@ test('tech_admin, owner, unified worker_gl/girl, and operator role enforcement &
   assert.equal(approvedPost?.moderationStatus, 'approved');
   assert.equal(approvedPost?.status, 'published');
 });
+
+test('admin communications support text, voices, 1-on-1 & group calls, custom tab label, and WS events', async () => {
+  const client = new FapmenSyncClient({
+    baseUrl: 'http://127.0.0.1:19991',
+    fetchImpl: async () => {
+      throw new Error('ECONNREFUSED');
+    },
+  });
+
+  // 1. Customize bottom tab label
+  const nextLabel = client.setAdminCommTabLabel('Написать Админу');
+  assert.equal(nextLabel, 'Написать Админу');
+  assert.equal(client.getState().adminCommTabLabel, 'Написать Админу');
+
+  // 2. Send text and voice message to admin channel
+  client.updateRoleScope('operator');
+  const textMsg = await client.sendAdminCommMessage({
+    channelId: 'ch-admin-direct',
+    kind: 'text',
+    text: 'Привет, нужен прокси для нового аккаунта',
+  });
+  assert.equal(textMsg.kind, 'text');
+
+  const voiceMsg = await client.sendAdminCommMessage({
+    channelId: 'ch-admin-direct',
+    kind: 'voice',
+    voiceDuration: '0:12',
+    voiceFileName: 'operator_voice.webm',
+  });
+  assert.equal(voiceMsg.kind, 'voice');
+  assert.equal(voiceMsg.voiceDuration, '0:12');
+
+  // 3. Create group room & run group call with participant invite + mute + hangup log
+  const room = client.createAdminGroupRoom('Вечерний созвон', ['Артур', 'Вика']);
+  assert.equal(room.kind, 'group_room');
+
+  const call = await client.startAdminCall({
+    channelId: room.id,
+    mode: 'video',
+    isGroup: true,
+  });
+  assert.equal(call.isGroup, true);
+  assert.equal(call.cameraEnabled, true);
+
+  client.updateAdminCallControls({ micMuted: true });
+  assert.equal(client.getState().activeAdminCall?.micMuted, true);
+
+  await client.inviteToAdminCall('Денис (Воркер)', 'operator');
+  assert.ok(client.getState().activeAdminCall?.participants.some((p) => p.name === 'Денис (Воркер)'));
+
+  const peer = client.getState().activeAdminCall?.participants.find((p) => !p.isSelf);
+  assert.ok(peer);
+  client.toggleRemoteParticipantMute(peer.id);
+  assert.equal(
+    client.getState().activeAdminCall?.participants.find((p) => p.id === peer.id)?.muted,
+    true
+  );
+
+  await client.endAdminCall(45);
+  assert.equal(client.getState().activeAdminCall, null);
+  const roomMsgs = client.getState().adminCommMessages[room.id];
+  const lastLog = roomMsgs[roomMsgs.length - 1];
+  assert.equal(lastLog.kind, 'call_log');
+  assert.equal(lastLog.callSummary?.durationSec, 45);
+
+  // 4. WebSocket admin_comm.message updates channel messages cleanly
+  client.handleWsEvent({
+    type: 'admin_comm.message',
+    eventId: 'ev-adm-1',
+    timestamp: new Date().toISOString(),
+    payload: {
+      channelId: 'ch-admin-direct',
+      message: {
+        id: 'adm-ws-1',
+        channelId: 'ch-admin-direct',
+        senderRole: 'owner',
+        senderName: 'Виктор · Админ',
+        kind: 'text',
+        text: 'Выдал свободный прокси, проверяй.',
+        createdAt: new Date().toISOString(),
+        time: '12:30',
+        status: 'delivered',
+      },
+    },
+  });
+  assert.ok(
+    client.getState().adminCommMessages['ch-admin-direct'].some((m) => m.id === 'adm-ws-1')
+  );
+});
+
+test('Telegram-style team messenger supports DMs, replies, reactions, edits, deletes, pins, files, and WS updates', async () => {
+  const client = new FapmenSyncClient({
+    baseUrl: 'http://127.0.0.1:19990',
+    fetchImpl: async () => {
+      throw new Error('ECONNREFUSED');
+    },
+  });
+
+  // 1. Create a direct peer DM & toggle pin/mute
+  const dm = client.createDirectPeerChat('Алина', 'girl');
+  assert.equal(dm.kind, 'direct_peer');
+  client.togglePinChannel(dm.id);
+  client.toggleMuteChannel(dm.id);
+  const updatedDm = client.getState().adminCommChannels.find((c) => c.id === dm.id);
+  assert.equal(updatedDm?.isPinned, true);
+  assert.equal(updatedDm?.muted, true);
+
+  // 2. Send text, reply with quote, attach file, react, edit, pin, simulate reply, delete
+  const first = await client.sendAdminCommMessage({
+    channelId: dm.id,
+    kind: 'text',
+    text: 'Привет! Как дела с кружками?',
+  });
+  const reply = await client.sendAdminCommMessage({
+    channelId: dm.id,
+    kind: 'text',
+    text: 'Вот новый файл к вечеру',
+    replyToMessageId: first.id,
+  });
+  assert.equal(reply.replyToMessageId, first.id);
+  assert.ok(reply.replyToPreview?.includes('кружками'));
+
+  const fileMsg = await client.sendAdminCommMessage({
+    channelId: dm.id,
+    kind: 'file',
+    attachmentName: 'script_evening.pdf',
+    attachmentMimeType: 'application/pdf',
+    attachmentSizeLabel: '120 КБ',
+  });
+  assert.equal(fileMsg.kind, 'file');
+  assert.equal(fileMsg.attachmentName, 'script_evening.pdf');
+
+  await client.toggleAdminMessageReaction(dm.id, first.id, '🔥');
+  await client.editAdminCommMessage(dm.id, first.id, 'Привет! Как дела с вечерними кружками?');
+  await client.togglePinAdminMessage(dm.id, first.id);
+
+  const afterOps = client.getState().adminCommMessages[dm.id].find((m) => m.id === first.id);
+  assert.ok(afterOps?.reactions?.['🔥']?.length === 1);
+  assert.equal(afterOps?.text, 'Привет! Как дела с вечерними кружками?');
+  assert.ok(afterOps?.editedAt);
+  assert.equal(
+    client.getState().adminCommChannels.find((c) => c.id === dm.id)?.pinnedMessageId,
+    first.id
+  );
+
+  const peerSim = await client.simulatePeerReply(dm.id, 'Всё супер, уже загрузила!');
+  assert.equal(peerSim.text, 'Всё супер, уже загрузила!');
+
+  await client.deleteAdminCommMessage(dm.id, fileMsg.id);
+  assert.equal(
+    client.getState().adminCommMessages[dm.id].some((m) => m.id === fileMsg.id),
+    false
+  );
+
+  // 3. WS admin_comm.message_updated propagates reactions/edits/deletes
+  client.handleWsEvent({
+    type: 'admin_comm.message_updated',
+    eventId: 'ev-msg-upd-1',
+    timestamp: new Date().toISOString(),
+    payload: {
+      channelId: dm.id,
+      messageId: reply.id,
+      action: 'deleted',
+    },
+  });
+  assert.equal(
+    client.getState().adminCommMessages[dm.id].some((m) => m.id === reply.id),
+    false
+  );
+});
+
+

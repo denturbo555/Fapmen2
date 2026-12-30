@@ -7,6 +7,10 @@ import {
   type Account,
   type AccountConnectionSnapshot,
   type AccountCredentialsInput,
+  type AdminCallParticipant,
+  type AdminCallSession,
+  type AdminCommChannel,
+  type AdminCommMessage,
   type AdminManagerSeat,
   type AiChatMessage,
   type AiOperatorConfig,
@@ -118,6 +122,10 @@ export interface ClientSnapshotState {
   roleAccessKeys: RoleAccessKey[];
   auditLog: AuditLogEntry[];
   promptVersions: PromptVersionEntry[];
+  adminCommTabLabel: string;
+  adminCommChannels: AdminCommChannel[];
+  adminCommMessages: Record<string, AdminCommMessage[]>;
+  activeAdminCall: AdminCallSession | null;
 }
 
 export interface AiStabilityWorkerEntry {
@@ -1297,7 +1305,269 @@ function createDemoSnapshot(
         savedAt: ts,
       },
     ],
+    adminCommTabLabel: 'Чаты · Связь',
+    adminCommChannels: [
+      {
+        id: 'ch-saved',
+        kind: 'saved_messages',
+        title: 'Избранное',
+        subtitle: 'Личные заметки, черновики, войсы и файлы',
+        recipientRole: 'all',
+        participantNames: ['Только вы'],
+        unreadCount: 0,
+        onlineCount: 1,
+        avatarColorHex: '#2563eb',
+        isPinned: true,
+        lastActivityAt: ts,
+      },
+      {
+        id: 'ch-admin-direct',
+        kind: 'direct_admin',
+        title: 'Админ · Виктор',
+        subtitle: 'Прямой чат, войсы и звонок 1-на-1 с Админом смены',
+        recipientRole: 'owner',
+        participantNames: ['Виктор (Админ)'],
+        unreadCount: 1,
+        onlineCount: 1,
+        avatarColorHex: '#d45b12',
+        isPinned: true,
+        pinnedMessageId: 'adm-msg-1',
+        lastActivityAt: ts,
+      },
+      {
+        id: 'ch-tech-direct',
+        kind: 'direct_tech',
+        title: 'Техадмин · Поддержка',
+        subtitle: 'Прокси, 2FA, ключи доступа и технические вопросы',
+        recipientRole: 'tech_admin',
+        participantNames: ['Техадмин'],
+        unreadCount: 0,
+        onlineCount: 1,
+        avatarColorHex: '#16794c',
+        lastActivityAt: ts,
+      },
+      {
+        id: 'ch-team-group',
+        kind: 'group_room',
+        title: 'Общий чат команды',
+        subtitle: 'Группа: Админ, Техадмин, Воркер гл, Девушки, Воркеры',
+        recipientRole: 'all',
+        participantNames: ['Виктор (Админ)', 'Техадмин', 'Артур (Воркер гл)', 'Вика (Девушки)', 'Денис (Воркер)'],
+        unreadCount: 2,
+        onlineCount: 5,
+        avatarColorHex: '#a84208',
+        isPinned: true,
+        pinnedMessageId: 'adm-msg-4',
+        lastActivityAt: ts,
+      },
+      {
+        id: 'ch-peer-artur',
+        kind: 'direct_peer',
+        title: 'Артур · Воркер гл',
+        subtitle: 'Старший по чатам и кружкам',
+        recipientRole: 'worker_gl',
+        participantNames: ['Артур (Воркер гл)'],
+        unreadCount: 0,
+        onlineCount: 1,
+        avatarColorHex: '#0284c7',
+        lastActivityAt: ts,
+      },
+      {
+        id: 'ch-peer-vika',
+        kind: 'direct_peer',
+        title: 'Вика · Девушки',
+        subtitle: 'Сценарии ГС, кружки и прогрев',
+        recipientRole: 'girl',
+        participantNames: ['Вика (Девушки)'],
+        unreadCount: 1,
+        onlineCount: 1,
+        avatarColorHex: '#db2777',
+        lastActivityAt: ts,
+      },
+      {
+        id: 'ch-peer-denis',
+        kind: 'direct_peer',
+        title: 'Денис · Воркер',
+        subtitle: 'Подключение аккаунтов и посты',
+        recipientRole: 'operator',
+        participantNames: ['Денис (Воркер)'],
+        unreadCount: 0,
+        onlineCount: 1,
+        avatarColorHex: '#7c3aed',
+        lastActivityAt: ts,
+      },
+    ],
+    adminCommMessages: {
+      'ch-saved': [
+        {
+          id: 'adm-saved-1',
+          channelId: 'ch-saved',
+          senderRole: role,
+          senderName: 'Избранное',
+          kind: 'text',
+          text: 'Здесь можно сохранять свои заметки, скрипты, войсы и важные файлы — как в Избранном Telegram.',
+          createdAt: ts,
+          time: formatHm(),
+          status: 'read',
+        },
+      ],
+      'ch-admin-direct': [
+        {
+          id: 'adm-msg-1',
+          channelId: 'ch-admin-direct',
+          senderRole: 'owner',
+          senderName: 'Виктор · Админ',
+          kind: 'text',
+          text: 'На связи по любым вопросам смены, квот и модерации постов. Можешь писать сюда, отвечать цитатой, кидать войсы или сразу звонить.',
+          reactions: { '🔥': ['Артур'], '👍': ['Техадмин'] },
+          pinned: true,
+          createdAt: ts,
+          time: formatHm(),
+          status: 'read',
+        },
+        {
+          id: 'adm-msg-2',
+          channelId: 'ch-admin-direct',
+          senderRole: 'owner',
+          senderName: 'Виктор · Админ',
+          kind: 'voice',
+          text: 'Короткий вводный войс по смене',
+          voiceDuration: '0:08',
+          voiceFileName: 'admin_shift_brief.ogg',
+          voiceMimeType: 'audio/ogg',
+          replyToMessageId: 'adm-msg-1',
+          replyToSenderName: 'Виктор · Админ',
+          replyToPreview: 'На связи по любым вопросам смены, квот и модерации постов...',
+          createdAt: ts,
+          time: formatHm(),
+          status: 'read',
+        },
+      ],
+      'ch-tech-direct': [
+        {
+          id: 'adm-msg-3',
+          channelId: 'ch-tech-direct',
+          senderRole: 'tech_admin',
+          senderName: 'Техадмин',
+          kind: 'text',
+          text: 'Если слетела сессия, нужен прокси или апдейт по серверу — пишите или созванивайтесь здесь.',
+          createdAt: ts,
+          time: formatHm(),
+          status: 'read',
+        },
+      ],
+      'ch-team-group': [
+        {
+          id: 'adm-msg-4',
+          channelId: 'ch-team-group',
+          senderRole: 'owner',
+          senderName: 'Виктор · Админ',
+          kind: 'text',
+          text: 'Общий чат команды открыт. Все могут переписываться, ставить реакции, кидать войсы и созваниваться группой.',
+          reactions: { '❤️': ['Вика (Девушки)', 'Артур (Воркер гл)'], '⚡': ['Денис'] },
+          pinned: true,
+          createdAt: ts,
+          time: formatHm(),
+          status: 'read',
+        },
+        {
+          id: 'adm-msg-5',
+          channelId: 'ch-team-group',
+          senderRole: 'worker_gl',
+          senderName: 'Артур (Воркер гл)',
+          kind: 'voice',
+          text: 'Статус по утреннему прогреву и кружкам',
+          voiceDuration: '0:14',
+          voiceFileName: 'morning_sync_voice.ogg',
+          voiceMimeType: 'audio/ogg',
+          createdAt: ts,
+          time: formatHm(),
+          status: 'read',
+        },
+      ],
+      'ch-peer-artur': [
+        {
+          id: 'adm-msg-6',
+          channelId: 'ch-peer-artur',
+          senderRole: 'worker_gl',
+          senderName: 'Артур (Воркер гл)',
+          kind: 'text',
+          text: 'Привет! По новым лидам в TG всё ровно, передал горячие диалоги в работу.',
+          reactions: { '👍': ['Виктор · Админ'] },
+          createdAt: ts,
+          time: formatHm(),
+          status: 'read',
+        },
+      ],
+      'ch-peer-vika': [
+        {
+          id: 'adm-msg-7',
+          channelId: 'ch-peer-vika',
+          senderRole: 'girl',
+          senderName: 'Вика (Девушки)',
+          kind: 'text',
+          text: 'Записала 3 свежих кружка и пару войсов под вечерний трафик 😊',
+          reactions: { '❤️': ['Виктор · Админ'] },
+          createdAt: ts,
+          time: formatHm(),
+          status: 'delivered',
+        },
+      ],
+      'ch-peer-denis': [
+        {
+          id: 'adm-msg-8',
+          channelId: 'ch-peer-denis',
+          senderRole: 'operator',
+          senderName: 'Денис (Воркер)',
+          kind: 'text',
+          text: 'Подключил ещё два аккаунта с DE-прокси, посты отправил на модерацию.',
+          createdAt: ts,
+          time: formatHm(),
+          status: 'read',
+        },
+      ],
+    },
+    activeAdminCall: null,
   };
+}
+
+const ADMIN_COMM_STORAGE_KEY = 'fapmen_admin_comm_state_v2';
+const BACKEND_URL_STORAGE_KEY = 'fapmen_backend_url_v1';
+
+interface PersistedAdminCommState {
+  adminCommTabLabel?: string;
+  adminCommChannels?: AdminCommChannel[];
+  adminCommMessages?: Record<string, AdminCommMessage[]>;
+}
+
+function readBrowserStorage(key: string): string | null {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      return localStorage.getItem(key);
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+  return null;
+}
+
+function writeBrowserStorage(key: string, value: string | null): void {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    if (value === null) {
+      localStorage.removeItem(key);
+    } else {
+      localStorage.setItem(key, value);
+    }
+  } catch {
+    // Ignore storage quota / security errors
+  }
+}
+
+function isBrowserHttpsMixedDefaultLocalhost(url: string): boolean {
+  if (typeof window === 'undefined' || !window.location) return false;
+  if (window.location.protocol !== 'https:') return false;
+  return /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/i.test(url.trim());
 }
 
 /**
@@ -1353,14 +1623,47 @@ export class FapmenSyncClient {
     const defaultUrl =
       (typeof import.meta !== 'undefined' &&
         (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_FAPMEN_API_URL) ||
+      readBrowserStorage(BACKEND_URL_STORAGE_KEY) ||
       'http://127.0.0.1:4100';
 
     this.state = createDemoSnapshot(options.initialRole ?? 'tech_admin');
     this.state.backendUrl = options.baseUrl ?? defaultUrl;
+    this.hydratePersistedAdminComm();
     this.wsUrlOverride = options.wsUrl;
     this.fetchImpl = options.fetchImpl ?? globalThis.fetch.bind(globalThis);
     this.webSocketFactory = options.webSocketFactory;
     this.maxBackoffMs = options.maxBackoffMs ?? 15_000;
+  }
+
+  private hydratePersistedAdminComm(): void {
+    const raw = readBrowserStorage(ADMIN_COMM_STORAGE_KEY);
+    if (!raw) return;
+    try {
+      const parsed = JSON.parse(raw) as PersistedAdminCommState;
+      this.state = {
+        ...this.state,
+        ...(typeof parsed.adminCommTabLabel === 'string' && parsed.adminCommTabLabel.trim()
+          ? { adminCommTabLabel: parsed.adminCommTabLabel.trim() }
+          : {}),
+        ...(Array.isArray(parsed.adminCommChannels) && parsed.adminCommChannels.length > 0
+          ? { adminCommChannels: parsed.adminCommChannels }
+          : {}),
+        ...(parsed.adminCommMessages && typeof parsed.adminCommMessages === 'object'
+          ? { adminCommMessages: parsed.adminCommMessages }
+          : {}),
+      };
+    } catch {
+      // Ignore corrupt persisted state
+    }
+  }
+
+  private persistAdminComm(): void {
+    const payload: PersistedAdminCommState = {
+      adminCommTabLabel: this.state.adminCommTabLabel,
+      adminCommChannels: this.state.adminCommChannels,
+      adminCommMessages: this.state.adminCommMessages,
+    };
+    writeBrowserStorage(ADMIN_COMM_STORAGE_KEY, JSON.stringify(payload));
   }
 
   getState(): ClientSnapshotState {
@@ -1368,9 +1671,11 @@ export class FapmenSyncClient {
   }
 
   setBackendUrl(url: string): void {
+    const nextUrl = url.trim() || 'http://127.0.0.1:4100';
+    writeBrowserStorage(BACKEND_URL_STORAGE_KEY, nextUrl);
     this.state = {
       ...this.state,
-      backendUrl: url.trim() || 'http://127.0.0.1:4100',
+      backendUrl: nextUrl,
     };
   }
 
@@ -1420,6 +1725,13 @@ export class FapmenSyncClient {
   }
 
   private async requestJson<T>(path: string, init?: RequestInit): Promise<T> {
+    if (
+      isBrowserHttpsMixedDefaultLocalhost(this.state.backendUrl) ||
+      (this.state.mode === 'demo_offline' && path !== '/api/state')
+    ) {
+      throw new Error('Offline demo mode');
+    }
+
     if (this.authToken === null) {
       const stored = await loadSecureToken('api_session_token');
       if (stored && stored.trim().length > 0 && stored !== 'sk-fapmen-live-token') {
@@ -1515,6 +1827,17 @@ export class FapmenSyncClient {
   }
 
   async fetchSnapshot(): Promise<ClientSnapshotState> {
+    if (isBrowserHttpsMixedDefaultLocalhost(this.state.backendUrl)) {
+      this.state = {
+        ...this.state,
+        mode: 'demo_offline',
+        wsConnected: false,
+        lastError: null,
+      };
+      this.emit();
+      return this.state;
+    }
+
     try {
       const remote = await this.requestJson<Record<string, unknown>>('/api/state');
       const remoteTraffic = (remote.traffic || {}) as Record<string, unknown>;
@@ -1578,6 +1901,18 @@ export class FapmenSyncClient {
           remote.aiProvider && typeof remote.aiProvider === 'object'
             ? (remote.aiProvider as AiProviderConfigPublic)
             : this.state.aiProvider,
+        ...(typeof remote.adminCommTabLabel === 'string' && remote.adminCommTabLabel.trim()
+          ? { adminCommTabLabel: remote.adminCommTabLabel.trim() }
+          : {}),
+        ...(Array.isArray(remote.adminCommChannels)
+          ? { adminCommChannels: remote.adminCommChannels as AdminCommChannel[] }
+          : {}),
+        ...(remote.adminCommMessages && typeof remote.adminCommMessages === 'object'
+          ? { adminCommMessages: remote.adminCommMessages as Record<string, AdminCommMessage[]> }
+          : {}),
+        ...('activeAdminCall' in remote
+          ? { activeAdminCall: (remote.activeAdminCall as AdminCallSession | null) ?? null }
+          : {}),
         traffic: normalizedTraffic,
         distribution: {
           ...this.state.distribution,
@@ -1618,6 +1953,9 @@ export class FapmenSyncClient {
           'media.dispatched',
           'pulse.emitted',
           'distribution.metrics',
+          'admin_comm.message',
+          'admin_comm.message_updated',
+          'admin_comm.call_updated',
         ];
 
         sse.addEventListener('stream.connected', () => {
@@ -1865,6 +2203,64 @@ export class FapmenSyncClient {
             totalMessages: p.totalMessages,
             activeDialogs: p.activeDialogs,
           },
+        };
+        break;
+      }
+
+      case 'admin_comm.message': {
+        const { channelId, message } = event.payload;
+        const existing = this.state.adminCommMessages[channelId] ?? [];
+        if (!existing.some((m) => m.id === message.id)) {
+          this.state = {
+            ...this.state,
+            adminCommMessages: {
+              ...this.state.adminCommMessages,
+              [channelId]: [...existing, message],
+            },
+            adminCommChannels: this.state.adminCommChannels.map((ch) =>
+              ch.id === channelId
+                ? { ...ch, unreadCount: ch.unreadCount + 1, lastActivityAt: event.timestamp }
+                : ch
+            ),
+          };
+          this.persistAdminComm();
+        }
+        break;
+      }
+
+      case 'admin_comm.message_updated': {
+        const { channelId, messageId, action, message, pinnedMessageId } = event.payload;
+        const existing = this.state.adminCommMessages[channelId] ?? [];
+        let nextList = existing;
+        if (action === 'deleted') {
+          nextList = existing.filter((m) => m.id !== messageId);
+        } else if (message) {
+          nextList = existing.map((m) => (m.id === messageId ? message : m));
+        }
+        this.state = {
+          ...this.state,
+          adminCommMessages: {
+            ...this.state.adminCommMessages,
+            [channelId]: nextList,
+          },
+          ...(action === 'pinned'
+            ? {
+                adminCommChannels: this.state.adminCommChannels.map((ch) =>
+                  ch.id === channelId
+                    ? { ...ch, pinnedMessageId: pinnedMessageId ?? undefined }
+                    : ch
+                ),
+              }
+            : {}),
+        };
+        this.persistAdminComm();
+        break;
+      }
+
+      case 'admin_comm.call_updated': {
+        this.state = {
+          ...this.state,
+          activeAdminCall: event.payload.call,
         };
         break;
       }
@@ -4429,7 +4825,750 @@ export class FapmenSyncClient {
     this.emit();
   }
 
+  setAdminCommTabLabel(label: string): string {
+    const clean = label.trim().slice(0, 32) || 'Чаты · Связь';
+    this.state = {
+      ...this.state,
+      adminCommTabLabel: clean,
+    };
+    this.persistAdminComm();
+    this.emit();
+    return clean;
+  }
+
+  markAdminChannelRead(channelId: string): void {
+    const target = this.state.adminCommChannels.find((ch) => ch.id === channelId);
+    if (!target || target.unreadCount === 0) return;
+    this.state = {
+      ...this.state,
+      adminCommChannels: this.state.adminCommChannels.map((ch) =>
+        ch.id === channelId ? { ...ch, unreadCount: 0 } : ch
+      ),
+    };
+    this.persistAdminComm();
+    this.emit();
+  }
+
+  togglePinChannel(channelId: string): void {
+    this.state = {
+      ...this.state,
+      adminCommChannels: this.state.adminCommChannels.map((ch) =>
+        ch.id === channelId ? { ...ch, isPinned: !ch.isPinned } : ch
+      ),
+    };
+    this.persistAdminComm();
+    this.emit();
+  }
+
+  toggleMuteChannel(channelId: string): void {
+    this.state = {
+      ...this.state,
+      adminCommChannels: this.state.adminCommChannels.map((ch) =>
+        ch.id === channelId ? { ...ch, muted: !ch.muted } : ch
+      ),
+    };
+    this.persistAdminComm();
+    this.emit();
+  }
+
+  createDirectPeerChat(name: string, role: TeamRole = 'operator'): AdminCommChannel {
+    const cleanName = name.trim() || 'Собеседник';
+    const existing = this.state.adminCommChannels.find(
+      (ch) =>
+        ch.kind !== 'group_room' &&
+        ch.kind !== 'saved_messages' &&
+        ch.title.toLowerCase().includes(cleanName.toLowerCase())
+    );
+    if (existing) {
+      return existing;
+    }
+
+    const ts = nowIso();
+    const palette = ['#d45b12', '#0284c7', '#db2777', '#7c3aed', '#16794c'];
+    const color = palette[this.state.adminCommChannels.length % palette.length];
+    const channel: AdminCommChannel = {
+      id: `ch-dm-${Date.now().toString(36)}`,
+      kind: role === 'owner' ? 'direct_admin' : role === 'tech_admin' ? 'direct_tech' : 'direct_peer',
+      title: `${cleanName} · ${ROLE_LABELS[role]}`,
+      subtitle: `Личный чат (${ROLE_LABELS[role]})`,
+      recipientRole: role,
+      participantNames: [`${cleanName} (${ROLE_LABELS[role]})`],
+      unreadCount: 0,
+      onlineCount: 1,
+      avatarColorHex: color,
+      lastActivityAt: ts,
+    };
+
+    const greeting: AdminCommMessage = {
+      id: `adm-msg-${Date.now().toString(36)}`,
+      channelId: channel.id,
+      senderRole: role,
+      senderName: `${cleanName} (${ROLE_LABELS[role]})`,
+      kind: 'text',
+      text: `Личный чат с ${cleanName} открыт. Можно писать, отвечать цитатой, кидать войсы и звонить.`,
+      createdAt: ts,
+      time: formatHm(),
+      status: 'read',
+    };
+
+    this.state = {
+      ...this.state,
+      adminCommChannels: [channel, ...this.state.adminCommChannels],
+      adminCommMessages: {
+        ...this.state.adminCommMessages,
+        [channel.id]: [greeting],
+      },
+    };
+    this.persistAdminComm();
+    this.emit();
+    return channel;
+  }
+
+  createAdminGroupRoom(title: string, participantNames: string[]): AdminCommChannel {
+    const cleanTitle = title.trim() || `Группа ${this.state.adminCommChannels.length + 1}`;
+    const participants = Array.from(
+      new Set(
+        [
+          'Виктор (Админ)',
+          ...participantNames.map((n) => n.trim()).filter(Boolean),
+        ]
+      )
+    );
+    const ts = nowIso();
+    const channel: AdminCommChannel = {
+      id: `ch-grp-${Date.now().toString(36)}`,
+      kind: 'group_room',
+      title: cleanTitle,
+      subtitle: `Группа · ${participants.length} участн.`,
+      recipientRole: 'all',
+      participantNames: participants,
+      unreadCount: 0,
+      onlineCount: participants.length,
+      avatarColorHex: '#c4510e',
+      lastActivityAt: ts,
+    };
+    const welcome: AdminCommMessage = {
+      id: `adm-msg-${Date.now().toString(36)}`,
+      channelId: channel.id,
+      senderRole: this.state.session.role,
+      senderName: `${this.state.session.displayName} (${ROLE_LABELS[this.state.session.role]})`,
+      kind: 'text',
+      text: `Создана группа «${cleanTitle}». Участники: ${participants.join(', ')}.`,
+      createdAt: ts,
+      time: formatHm(),
+      status: 'delivered',
+    };
+    this.state = {
+      ...this.state,
+      adminCommChannels: [...this.state.adminCommChannels, channel],
+      adminCommMessages: {
+        ...this.state.adminCommMessages,
+        [channel.id]: [welcome],
+      },
+    };
+    this.persistAdminComm();
+    this.emit();
+    return channel;
+  }
+
+  async sendAdminCommMessage(input: {
+    channelId: string;
+    kind: 'text' | 'voice' | 'file';
+    text?: string;
+    replyToMessageId?: string;
+    voiceDuration?: string;
+    voiceFileName?: string;
+    voiceMimeType?: string;
+    voiceDataUrl?: string;
+    attachmentName?: string;
+    attachmentMimeType?: string;
+    attachmentSizeLabel?: string;
+    attachmentDataUrl?: string;
+  }): Promise<AdminCommMessage> {
+    const channelId = input.channelId;
+    const cleanText = input.text?.trim();
+    if (input.kind === 'text' && !cleanText) {
+      throw new Error('Введите текст сообщения');
+    }
+
+    const existing = this.state.adminCommMessages[channelId] ?? [];
+    const replyTarget = input.replyToMessageId
+      ? existing.find((m) => m.id === input.replyToMessageId)
+      : undefined;
+    const replyPreview = replyTarget
+      ? replyTarget.kind === 'voice'
+        ? `🎤 Голосовое сообщение (${replyTarget.voiceDuration || '0:05'})`
+        : replyTarget.kind === 'file'
+          ? `📎 ${replyTarget.attachmentName || 'Файл'}`
+          : (replyTarget.text || '').slice(0, 72)
+      : undefined;
+
+    try {
+      const res = await this.requestJson<{ ok: boolean; message: AdminCommMessage }>(
+        '/api/admin-comm/messages',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            ...input,
+            ...(replyTarget
+              ? {
+                  replyToSenderName: replyTarget.senderName,
+                  replyToPreview: replyPreview,
+                }
+              : {}),
+          }),
+        }
+      );
+      this.state = {
+        ...this.state,
+        adminCommMessages: {
+          ...this.state.adminCommMessages,
+          [channelId]: existing.some((m) => m.id === res.message.id)
+            ? existing
+            : [...existing, res.message],
+        },
+        adminCommChannels: this.state.adminCommChannels.map((ch) =>
+          ch.id === channelId ? { ...ch, lastActivityAt: res.message.createdAt } : ch
+        ),
+      };
+      this.persistAdminComm();
+      this.emit();
+      return res.message;
+    } catch (err) {
+      if (!isOfflineNetworkFailure(err)) {
+        throw err;
+      }
+
+      const ts = nowIso();
+      const senderRole = this.state.session.role;
+      const senderName = `${this.state.session.displayName} (${ROLE_LABELS[senderRole]})`;
+      const msg: AdminCommMessage = {
+        id: `adm-msg-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+        channelId,
+        senderRole,
+        senderName,
+        kind: input.kind,
+        ...(cleanText ? { text: cleanText } : {}),
+        ...(replyTarget
+          ? {
+              replyToMessageId: replyTarget.id,
+              replyToSenderName: replyTarget.senderName,
+              replyToPreview: replyPreview,
+            }
+          : {}),
+        ...(input.kind === 'voice'
+          ? {
+              voiceDuration: input.voiceDuration || '0:05',
+              voiceFileName: input.voiceFileName || `voice_${Date.now()}.webm`,
+              voiceMimeType: input.voiceMimeType || 'audio/webm',
+              ...(input.voiceDataUrl ? { voiceDataUrl: input.voiceDataUrl } : {}),
+            }
+          : {}),
+        ...(input.kind === 'file'
+          ? {
+              attachmentName: input.attachmentName || 'file.dat',
+              attachmentMimeType: input.attachmentMimeType || 'application/octet-stream',
+              attachmentSizeLabel: input.attachmentSizeLabel || '—',
+              ...(input.attachmentDataUrl ? { attachmentDataUrl: input.attachmentDataUrl } : {}),
+            }
+          : {}),
+        createdAt: ts,
+        time: formatHm(),
+        status: 'read',
+      };
+
+      const channelTitle =
+        this.state.adminCommChannels.find((ch) => ch.id === channelId)?.title || 'Чат';
+      const pulse: PulseEvent = {
+        id: `pls-${Date.now().toString(36)}`,
+        kind: input.kind === 'voice' ? 'media' : 'info',
+        time: formatHm(),
+        occurredAt: ts,
+        title:
+          input.kind === 'voice'
+            ? `Войс в «${channelTitle}»`
+            : input.kind === 'file'
+              ? `Файл в «${channelTitle}»`
+              : `Сообщение в «${channelTitle}»`,
+        desc:
+          input.kind === 'voice'
+            ? `${senderName}: голосовой войс (${msg.voiceDuration})`
+            : input.kind === 'file'
+              ? `${senderName}: 📎 ${msg.attachmentName}`
+              : `${senderName}: ${cleanText?.slice(0, 72) || ''}`,
+      };
+
+      this.state = {
+        ...this.state,
+        adminCommMessages: {
+          ...this.state.adminCommMessages,
+          [channelId]: [...existing, msg],
+        },
+        adminCommChannels: this.state.adminCommChannels.map((ch) =>
+          ch.id === channelId ? { ...ch, lastActivityAt: ts } : ch
+        ),
+        pulseEvents: [pulse, ...this.state.pulseEvents].slice(0, 40),
+      };
+      this.persistAdminComm();
+      this.emit();
+      return msg;
+    }
+  }
+
+  async editAdminCommMessage(
+    channelId: string,
+    messageId: string,
+    newText: string
+  ): Promise<AdminCommMessage | null> {
+    const clean = newText.trim();
+    if (!clean) throw new Error('Текст сообщения не может быть пустым');
+
+    try {
+      const res = await this.requestJson<{ ok: boolean; message: AdminCommMessage }>(
+        `/api/admin-comm/messages/${encodeURIComponent(messageId)}`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({ channelId, text: clean }),
+        }
+      );
+      const existing = this.state.adminCommMessages[channelId] ?? [];
+      this.state = {
+        ...this.state,
+        adminCommMessages: {
+          ...this.state.adminCommMessages,
+          [channelId]: existing.map((m) => (m.id === messageId ? res.message : m)),
+        },
+      };
+      this.persistAdminComm();
+      this.emit();
+      return res.message;
+    } catch (err) {
+      if (!isOfflineNetworkFailure(err)) {
+        throw err;
+      }
+      const existing = this.state.adminCommMessages[channelId] ?? [];
+      let updated: AdminCommMessage | null = null;
+      const next = existing.map((m) => {
+        if (m.id !== messageId) return m;
+        updated = { ...m, text: clean, editedAt: nowIso() };
+        return updated;
+      });
+      this.state = {
+        ...this.state,
+        adminCommMessages: {
+          ...this.state.adminCommMessages,
+          [channelId]: next,
+        },
+      };
+      this.persistAdminComm();
+      this.emit();
+      return updated;
+    }
+  }
+
+  async deleteAdminCommMessage(channelId: string, messageId: string): Promise<void> {
+    try {
+      await this.requestJson<{ ok: boolean }>(
+        `/api/admin-comm/messages/${encodeURIComponent(messageId)}`,
+        {
+          method: 'DELETE',
+          body: JSON.stringify({ channelId }),
+        }
+      );
+    } catch (err) {
+      if (!isOfflineNetworkFailure(err)) {
+        throw err;
+      }
+    }
+
+    const existing = this.state.adminCommMessages[channelId] ?? [];
+    this.state = {
+      ...this.state,
+      adminCommMessages: {
+        ...this.state.adminCommMessages,
+        [channelId]: existing.filter((m) => m.id !== messageId),
+      },
+      adminCommChannels: this.state.adminCommChannels.map((ch) =>
+        ch.id === channelId && ch.pinnedMessageId === messageId
+          ? { ...ch, pinnedMessageId: undefined }
+          : ch
+      ),
+    };
+    this.persistAdminComm();
+    this.emit();
+  }
+
+  async toggleAdminMessageReaction(
+    channelId: string,
+    messageId: string,
+    emoji: string
+  ): Promise<void> {
+    const actor = this.state.session.displayName || ROLE_LABELS[this.state.session.role];
+    try {
+      await this.requestJson<{ ok: boolean }>(
+        `/api/admin-comm/messages/${encodeURIComponent(messageId)}/react`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ channelId, emoji }),
+        }
+      );
+    } catch (err) {
+      if (!isOfflineNetworkFailure(err)) {
+        throw err;
+      }
+    }
+
+    const existing = this.state.adminCommMessages[channelId] ?? [];
+    this.state = {
+      ...this.state,
+      adminCommMessages: {
+        ...this.state.adminCommMessages,
+        [channelId]: existing.map((m) => {
+          if (m.id !== messageId) return m;
+          const prevReactions = { ...(m.reactions || {}) };
+          const list = prevReactions[emoji] ? [...prevReactions[emoji]] : [];
+          if (list.includes(actor)) {
+            const filtered = list.filter((u) => u !== actor);
+            if (filtered.length === 0) {
+              delete prevReactions[emoji];
+            } else {
+              prevReactions[emoji] = filtered;
+            }
+          } else {
+            prevReactions[emoji] = [...list, actor];
+          }
+          return { ...m, reactions: prevReactions };
+        }),
+      },
+    };
+    this.persistAdminComm();
+    this.emit();
+  }
+
+  async togglePinAdminMessage(channelId: string, messageId: string): Promise<void> {
+    const channel = this.state.adminCommChannels.find((ch) => ch.id === channelId);
+    const nextPinnedId = channel?.pinnedMessageId === messageId ? undefined : messageId;
+
+    try {
+      await this.requestJson<{ ok: boolean }>(
+        `/api/admin-comm/channels/${encodeURIComponent(channelId)}/pin`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ messageId: nextPinnedId ?? null }),
+        }
+      );
+    } catch (err) {
+      if (!isOfflineNetworkFailure(err)) {
+        throw err;
+      }
+    }
+
+    const existing = this.state.adminCommMessages[channelId] ?? [];
+    this.state = {
+      ...this.state,
+      adminCommChannels: this.state.adminCommChannels.map((ch) =>
+        ch.id === channelId ? { ...ch, pinnedMessageId: nextPinnedId } : ch
+      ),
+      adminCommMessages: {
+        ...this.state.adminCommMessages,
+        [channelId]: existing.map((m) => ({ ...m, pinned: m.id === nextPinnedId })),
+      },
+    };
+    this.persistAdminComm();
+    this.emit();
+  }
+
+  async simulatePeerReply(channelId: string, customText?: string): Promise<AdminCommMessage> {
+    const channel = this.state.adminCommChannels.find((ch) => ch.id === channelId);
+    const existing = this.state.adminCommMessages[channelId] ?? [];
+    const lastSelf = [...existing].reverse().find((m) => m.senderRole === this.state.session.role);
+
+    const peerRole: TeamRole =
+      channel?.recipientRole && channel.recipientRole !== 'all'
+        ? channel.recipientRole
+        : this.state.session.role === 'owner'
+          ? 'worker_gl'
+          : 'owner';
+    const peerName =
+      channel?.participantNames[0] ||
+      (peerRole === 'owner' ? 'Виктор · Админ' : ROLE_LABELS[peerRole]);
+    const ts = nowIso();
+    const replyText =
+      customText?.trim() ||
+      (channel?.kind === 'group_room'
+        ? 'Принято! Команда на связи, если что — стартуем групповой созвон 👍'
+        : peerRole === 'tech_admin'
+          ? 'Проверил логи и прокси, всё стабильно. Можешь тестировать!'
+          : 'Принял, на связи! Сейчас посмотрю и отпишусь.');
+
+    const msg: AdminCommMessage = {
+      id: `adm-peer-${Date.now().toString(36)}`,
+      channelId,
+      senderRole: peerRole,
+      senderName: peerName,
+      kind: 'text',
+      text: replyText,
+      ...(lastSelf
+        ? {
+            replyToMessageId: lastSelf.id,
+            replyToSenderName: lastSelf.senderName,
+            replyToPreview:
+              lastSelf.kind === 'voice'
+                ? `🎤 Войс (${lastSelf.voiceDuration || '0:05'})`
+                : (lastSelf.text || '').slice(0, 64),
+          }
+        : {}),
+      createdAt: ts,
+      time: formatHm(),
+      status: 'read',
+    };
+
+    this.state = {
+      ...this.state,
+      adminCommMessages: {
+        ...this.state.adminCommMessages,
+        [channelId]: [...existing, msg],
+      },
+      adminCommChannels: this.state.adminCommChannels.map((ch) =>
+        ch.id === channelId ? { ...ch, lastActivityAt: ts } : ch
+      ),
+    };
+    this.persistAdminComm();
+    this.emit();
+    return msg;
+  }
+
+  async startAdminCall(input: {
+    channelId: string;
+    mode: 'audio' | 'video';
+    isGroup?: boolean;
+    participants?: string[];
+  }): Promise<AdminCallSession> {
+    const channel =
+      this.state.adminCommChannels.find((ch) => ch.id === input.channelId) ??
+      this.state.adminCommChannels[0];
+    const isGroup = Boolean(input.isGroup || channel?.kind === 'group_room');
+    const ts = nowIso();
+
+    try {
+      const res = await this.requestJson<{ ok: boolean; call: AdminCallSession }>(
+        '/api/admin-comm/calls/start',
+        {
+          method: 'POST',
+          body: JSON.stringify({ ...input, isGroup }),
+        }
+      );
+      this.state = {
+        ...this.state,
+        activeAdminCall: res.call,
+      };
+      this.emit();
+      return res.call;
+    } catch (err) {
+      if (!isOfflineNetworkFailure(err)) {
+        throw err;
+      }
+
+      const selfParticipant: AdminCallParticipant = {
+        id: 'call-self',
+        name: `${this.state.session.displayName} (Вы)`,
+        role: this.state.session.role,
+        muted: false,
+        cameraOn: input.mode === 'video',
+        speaking: true,
+        joinedAt: ts,
+        isSelf: true,
+      };
+
+      const extraNames =
+        input.participants && input.participants.length > 0
+          ? input.participants
+          : isGroup
+            ? channel?.participantNames ?? ['Виктор (Админ)', 'Техадмин', 'Артур (Воркер гл)']
+            : channel?.kind === 'direct_tech'
+              ? ['Техадмин']
+              : ['Виктор · Админ'];
+
+      const peers: AdminCallParticipant[] = extraNames
+        .filter((name) => !name.toLowerCase().includes(this.state.session.displayName.toLowerCase()))
+        .map((name, idx) => ({
+          id: `call-peer-${idx}-${Date.now().toString(36)}`,
+          name,
+          role: name.includes('Техадмин')
+            ? 'tech_admin'
+            : name.includes('Админ')
+              ? 'owner'
+              : name.includes('Девуш')
+                ? 'girl'
+                : name.includes('гл')
+                  ? 'worker_gl'
+                  : 'operator',
+          muted: false,
+          cameraOn: input.mode === 'video' && idx < 2,
+          speaking: idx === 0,
+          joinedAt: ts,
+        }));
+
+      const call: AdminCallSession = {
+        id: `call-${Date.now().toString(36)}`,
+        channelId: channel.id,
+        title: isGroup ? `Групповой звонок · ${channel.title}` : `Звонок · ${channel.title}`,
+        mode: input.mode,
+        isGroup,
+        state: 'active',
+        startedAt: ts,
+        participants: [selfParticipant, ...peers],
+        micMuted: false,
+        cameraEnabled: input.mode === 'video',
+        speakerMuted: false,
+        signalingTransport: this.state.mode === 'live' ? 'webrtc_server' : 'demo_local',
+      };
+
+      const pulse: PulseEvent = {
+        id: `pls-${Date.now().toString(36)}`,
+        kind: 'connection',
+        time: formatHm(),
+        occurredAt: ts,
+        title: isGroup ? 'Запущен групповой звонок' : 'Запущен звонок с админом',
+        desc: `${call.title} (${call.mode === 'video' ? 'Видео + голос' : 'Аудио'}, участников: ${call.participants.length})`,
+      };
+
+      this.state = {
+        ...this.state,
+        activeAdminCall: call,
+        pulseEvents: [pulse, ...this.state.pulseEvents].slice(0, 40),
+      };
+      this.emit();
+      return call;
+    }
+  }
+
+  updateAdminCallControls(patch: {
+    micMuted?: boolean;
+    cameraEnabled?: boolean;
+    speakerMuted?: boolean;
+  }): AdminCallSession | null {
+    const cur = this.state.activeAdminCall;
+    if (!cur) return null;
+    const nextMicMuted = patch.micMuted ?? cur.micMuted;
+    const nextCam = patch.cameraEnabled ?? cur.cameraEnabled;
+    const nextSpeaker = patch.speakerMuted ?? cur.speakerMuted;
+    const next: AdminCallSession = {
+      ...cur,
+      micMuted: nextMicMuted,
+      cameraEnabled: nextCam,
+      speakerMuted: nextSpeaker,
+      participants: cur.participants.map((p) =>
+        p.isSelf ? { ...p, muted: nextMicMuted, cameraOn: nextCam, speaking: !nextMicMuted } : p
+      ),
+    };
+    this.state = {
+      ...this.state,
+      activeAdminCall: next,
+    };
+    this.emit();
+    return next;
+  }
+
+  async inviteToAdminCall(name: string, role: TeamRole = 'operator'): Promise<AdminCallSession | null> {
+    const cur = this.state.activeAdminCall;
+    const clean = name.trim();
+    if (!cur || !clean) return cur;
+    if (cur.participants.some((p) => p.name.toLowerCase() === clean.toLowerCase())) {
+      return cur;
+    }
+
+    const participant: AdminCallParticipant = {
+      id: `call-peer-${Date.now().toString(36)}`,
+      name: clean,
+      role,
+      muted: false,
+      cameraOn: cur.mode === 'video',
+      speaking: false,
+      joinedAt: nowIso(),
+    };
+
+    const next: AdminCallSession = {
+      ...cur,
+      isGroup: true,
+      title: cur.title.startsWith('Групповой') ? cur.title : cur.title.replace('Звонок ·', 'Групповой звонок ·'),
+      participants: [...cur.participants, participant],
+    };
+
+    this.state = {
+      ...this.state,
+      activeAdminCall: next,
+    };
+    this.emit();
+    return next;
+  }
+
+  toggleRemoteParticipantMute(participantId: string): AdminCallSession | null {
+    const cur = this.state.activeAdminCall;
+    if (!cur) return null;
+    const next: AdminCallSession = {
+      ...cur,
+      participants: cur.participants.map((p) =>
+        p.id === participantId ? { ...p, muted: !p.muted, speaking: p.muted } : p
+      ),
+    };
+    this.state = {
+      ...this.state,
+      activeAdminCall: next,
+    };
+    this.emit();
+    return next;
+  }
+
+  async endAdminCall(durationSec: number): Promise<void> {
+    const cur = this.state.activeAdminCall;
+    if (!cur) return;
+
+    try {
+      await this.requestJson<{ ok: boolean }>(`/api/admin-comm/calls/${encodeURIComponent(cur.id)}/end`, {
+        method: 'POST',
+        body: JSON.stringify({ durationSec }),
+      });
+    } catch (err) {
+      if (!isOfflineNetworkFailure(err)) {
+        throw err;
+      }
+    }
+
+    const ts = nowIso();
+    const callLog: AdminCommMessage = {
+      id: `adm-call-log-${Date.now().toString(36)}`,
+      channelId: cur.channelId,
+      senderRole: this.state.session.role,
+      senderName: `${this.state.session.displayName} (${ROLE_LABELS[this.state.session.role]})`,
+      kind: 'call_log',
+      text: cur.isGroup ? 'Групповой звонок завершён' : 'Звонок с админом завершён',
+      callSummary: {
+        mode: cur.mode,
+        isGroup: cur.isGroup,
+        durationSec: Math.max(1, Math.round(durationSec)),
+        participants: cur.participants.map((p) => p.name),
+      },
+      createdAt: ts,
+      time: formatHm(),
+      status: 'read',
+    };
+
+    const existing = this.state.adminCommMessages[cur.channelId] ?? [];
+    this.state = {
+      ...this.state,
+      activeAdminCall: null,
+      adminCommMessages: {
+        ...this.state.adminCommMessages,
+        [cur.channelId]: [...existing, callLog],
+      },
+    };
+    this.persistAdminComm();
+    this.emit();
+  }
+
   resetDemo(): void {
+    writeBrowserStorage(ADMIN_COMM_STORAGE_KEY, null);
     const currentRole = this.state.session.role;
     const assigned = this.state.session.assignedAccountIds;
     this.state = createDemoSnapshot(currentRole, assigned);

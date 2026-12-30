@@ -601,10 +601,10 @@ ol {
 }
 
 .topbar-wrapper {
-  position: sticky;
-  top: 8px;
-  z-index: 45;
-  margin: 4px 6px 0;
+  position: relative;
+  top: 0;
+  z-index: 20;
+  margin: 0 2px 0;
 }
 
 .messengers-drawer {
